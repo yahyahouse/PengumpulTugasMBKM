@@ -157,6 +157,9 @@ public class TugasAkhirController {
             if (!ta.getUserId().getUserId().equals(users.getUserId())) {
                 return ResponseUtil.error(HttpStatus.FORBIDDEN, AKSES_DITOLAK);
             }
+            if (Boolean.TRUE.equals(ta.getVerifikasi())) {
+                return ResponseUtil.error(HttpStatus.CONFLICT, SUDAH_DITERIMA);
+            }
             if (sertifikat != null) {
                 ta.setSertifikat(sertifikat.getBytes());
             }
@@ -170,6 +173,8 @@ public class TugasAkhirController {
                 ta.setLaporanTugasAkhir(laporanTugasAkhir.getBytes());
             }
             ta.setProgramId(program);
+            // A revised final project goes back to the lecturer's queue.
+            ta.setVerifikasi(null);
             ta.setWaktuUpdate(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
             return ResponseUtil.ok(new TugasAkhirResponse(ta));

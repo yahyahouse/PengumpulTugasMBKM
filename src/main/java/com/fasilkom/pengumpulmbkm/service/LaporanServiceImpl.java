@@ -85,10 +85,15 @@ public class LaporanServiceImpl implements LaporanService {
             throw new IllegalArgumentException(PROGRAM_MBKM_NOT_FOUND);
         }
         if (laporanSave.getUserId().getUserId().equals(user.getUserId())) {
+            if (Boolean.TRUE.equals(laporanSave.getVerifikasi())) {
+                throw new IllegalStateException(SUDAH_DITERIMA);
+            }
             if (programId != null) {
                 laporanSave.setProgramId(program);
             }
             laporanSave.setLaporan(laporan);
+            // A revised report goes back to the lecturer's queue.
+            laporanSave.setVerifikasi(null);
             laporanSave.setWaktuUpdate(Timestamp.valueOf(currentTime));
             return laporanRepository.save(laporanSave);
         } else {

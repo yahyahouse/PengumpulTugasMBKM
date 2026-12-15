@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.controller.LaporanController;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.roles.Program;
@@ -190,5 +191,17 @@ class LaporanControllerTest {
         ResponseEntity<BaseResponse> response = laporanController.getLaporanByid(1, auth);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
+    }
+
+    @Test
+    void testUpdateLaporan_AlreadyApproved_returnsConflict() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any()))
+                .thenThrow(new IllegalStateException(CommonConstant.SUDAH_DITERIMA));
+
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Content", 1, auth);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(CommonConstant.SUDAH_DITERIMA, response.getBody().getTransaction().getMessage());
     }
 }

@@ -16,4 +16,5 @@ public class CommonConstant {
     public static final String DOSEN_NOT_FOUND = "Dosen Not Found";
     public static final String PROGRAM_MBKM_NOT_FOUND = "Program MBKM Not Found";
     public static final String TUGAS_AKHIR_NOT_FOUND = "Tugas Akhir Not Found";
+    public static final String SUDAH_DITERIMA = "Already approved by the lecturer and can no longer be changed";
 }
