@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm.config;
 
+import org.springframework.security.web.authentication.session.NullAuthenticatedSessionStrategy;
 import java.util.Set;
 import org.springframework.web.util.WebUtils;
 import org.springframework.http.HttpHeaders;
@@ -84,10 +85,16 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
-                        .requireCsrfProtectionMatcher(SecurityConfig::usesSessionCookie))
+                        .requireCsrfProtectionMatcher(SecurityConfig::usesSessionCookie)
+                        // Sessions are stateless, so every cookie request counts as a fresh authentication.
+                        // The default strategy would then rotate the CSRF token on each request and the
+                        // token the browser just read would never match.
+                        .sessionAuthenticationStrategy(new NullAuthenticatedSessionStrategy()))
                 .exceptionHandling(exception -> exception.authenticationEntryPoint(unauthorizedHandler))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
+                        // /error: let rejected requests (e.g. a failed CSRF check, 403) keep their real status
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/v1/auth/**", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**").permitAll()
                         .requestMatchers("/api/v1/reports/**").hasAnyAuthority(ERole.MAHASISWA.name(), ERole.ADMIN.name())
                         .requestMatchers("/api/v1/final-projects/**").hasAnyAuthority(ERole.MAHASISWA.name(), ERole.ADMIN.name())
@@ -106,9 +113,16 @@ public class SecurityConfig {
 
     private static final Set<String> SAFE_METHODS = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
-    /** A state-changing request authenticated by the session cookie rather than an explicit Bearer header. */
+    /**
+     * A state-changing request authenticated by the session cookie rather than an explicit Bearer header.
+     * Public auth endpoints (login, register, password reset) ignore the session, so a stale cookie
+     * must not block them; logout does act on the session and stays protected.
+     */
     static boolean usesSessionCookie(HttpServletRequest request) {
+        String path = request.getRequestURI().substring(request.getContextPath().length());
+        boolean publicAuth = path.startsWith("/api/v1/auth/") && !path.equals("/api/v1/auth/logout");
         return !SAFE_METHODS.contains(request.getMethod())
+                && !publicAuth
                 && request.getHeader(HttpHeaders.AUTHORIZATION) == null
                 && WebUtils.getCookie(request, AuthCookies.SESSION_COOKIE) != null;
     }
