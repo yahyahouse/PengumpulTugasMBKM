@@ -58,9 +58,7 @@ public class AdminController {
         if (isDosenExist != null) {
             return ResponseUtil.error(HttpStatus.BAD_REQUEST, "the lecturer already exists in the database!!");
         }
-        Dosen dosen = new Dosen();
-        dosen.setUserId(users);
-        dosenService.saveDosen(dosen);
+        dosenService.promoteToDosen(users);
         return ResponseUtil.ok("Successfully Added Lecturer", null);
     }
 
@@ -79,7 +77,7 @@ public class AdminController {
                 List<TugasAkhir> tugasAkhir = tugasAkhirService.getTugasAkhirByDosenId(dosenId);
                 List<Laporan> laporan = laporanService.findLaporanByDosenId(dosenId);
                 if (tugasAkhir.isEmpty() && laporan.isEmpty()) {
-                    dosenService.deletDosenByDosenId(dosenId);
+                    dosenService.removeDosen(dosenId);
                     return ResponseUtil.ok("Successfully delete Lecturer", null);
                 }
                 return ResponseUtil.error(HttpStatus.BAD_REQUEST, "Lecturer cannot be deleted because they are assigned to a Final Project or Report");

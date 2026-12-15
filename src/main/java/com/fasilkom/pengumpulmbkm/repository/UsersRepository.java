@@ -1,6 +1,7 @@
 package com.fasilkom.pengumpulmbkm.repository;
 
 
+import com.fasilkom.pengumpulmbkm.model.enumeration.ERole;
 import com.fasilkom.pengumpulmbkm.model.users.Users;
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -29,6 +30,8 @@ public interface UsersRepository extends JpaRepository<Users, String> {
     Users findByEmail(String email);
     Boolean existsByEmail(String email);
     Boolean existsByUsername(String username);
+
+    boolean existsByRoles_Name(ERole name);
 
     Users findUsersByEmail(String email);
     Users findByUsername(String username);

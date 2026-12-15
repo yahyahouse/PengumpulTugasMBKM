@@ -1,5 +1,15 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.model.enumeration.ERole;
+import com.fasilkom.pengumpulmbkm.model.roles.Roles;
+import com.fasilkom.pengumpulmbkm.model.users.Users;
+import com.fasilkom.pengumpulmbkm.repository.RoleRepository;
+import com.fasilkom.pengumpulmbkm.repository.UsersRepository;
+import org.mockito.ArgumentCaptor;
+import java.util.HashSet;
+import java.util.Optional;
+import java.util.Set;
+import static org.mockito.ArgumentMatchers.any;
 import com.fasilkom.pengumpulmbkm.model.users.Dosen;
 import com.fasilkom.pengumpulmbkm.repository.DosenRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,6 +31,12 @@ class DosenServiceTest {
     @Mock
     private DosenRepository dosenRepository;
 
+    @Mock
+    private UsersRepository usersRepository;
+
+    @Mock
+    private RoleRepository roleRepository;
+
     @InjectMocks
     private DosenServiceImpl dosenService;
 
@@ -33,9 +49,27 @@ class DosenServiceTest {
     }
 
     @Test
-    void testSaveDosen() {
-        dosenService.saveDosen(mockDosen);
-        verify(dosenRepository, times(1)).save(mockDosen);
+    void testPromoteToDosen_grantsRoleAndCreatesLecturer() {
+        Roles dosenRole = role(ERole.DOSEN);
+        Users user = userWith(role(ERole.MAHASISWA));
+        when(roleRepository.findByName(ERole.DOSEN)).thenReturn(Optional.of(dosenRole));
+
+        dosenService.promoteToDosen(user);
+
+        assertTrue(user.getRoles().contains(dosenRole));
+        verify(usersRepository).save(user);
+        ArgumentCaptor<Dosen> saved = ArgumentCaptor.forClass(Dosen.class);
+        verify(dosenRepository).save(saved.capture());
+        assertSame(user, saved.getValue().getUserId());
+    }
+
+    @Test
+    void testPromoteToDosen_roleMissing_savesNothing() {
+        Users user = userWith(role(ERole.MAHASISWA));
+        when(roleRepository.findByName(ERole.DOSEN)).thenReturn(Optional.empty());
+
+        assertThrows(IllegalStateException.class, () -> dosenService.promoteToDosen(user));
+        verifyNoInteractions(usersRepository, dosenRepository);
     }
 
     @Test
@@ -55,9 +89,35 @@ class DosenServiceTest {
     }
 
     @Test
-    void testDeletDosenByDosenId() {
-        dosenService.deletDosenByDosenId("dosen-123");
-        verify(dosenRepository, times(1)).deleteDosenByDosenId("dosen-123");
+    void testRemoveDosen_revokesRoleAndDeletesLecturer() {
+        Roles student = role(ERole.MAHASISWA);
+        Users user = userWith(student, role(ERole.DOSEN));
+        mockDosen.setUserId(user);
+        when(dosenRepository.findDosenByDosenId("dosen-123")).thenReturn(mockDosen);
+
+        dosenService.removeDosen("dosen-123");
+
+        assertEquals(Set.of(student), user.getRoles());
+        verify(usersRepository).save(user);
+        verify(dosenRepository).deleteDosenByDosenId("dosen-123");
+    }
+
+    @Test
+    void testRemoveDosen_withoutUser_stillDeletes() {
+        when(dosenRepository.findDosenByDosenId("dosen-123")).thenReturn(mockDosen);
+
+        dosenService.removeDosen("dosen-123");
+
+        verifyNoInteractions(usersRepository);
+        verify(dosenRepository).deleteDosenByDosenId("dosen-123");
+    }
+
+    @Test
+    void testRemoveDosen_notFound_throws() {
+        when(dosenRepository.findDosenByDosenId("missing")).thenReturn(null);
+
+        assertThrows(IllegalArgumentException.class, () -> dosenService.removeDosen("missing"));
+        verify(dosenRepository, never()).deleteDosenByDosenId(any());
     }
 
     @Test
@@ -78,5 +138,18 @@ class DosenServiceTest {
     void testExistsDosenByUserId() {
         when(dosenRepository.existsDosenByUserId("user-123")).thenReturn(true);
         assertTrue(dosenService.existsDosenByUserId("user-123"));
+    }
+
+    private static Roles role(ERole name) {
+        Roles role = new Roles();
+        role.setName(name);
+        return role;
+    }
+
+    private static Users userWith(Roles... roles) {
+        Users user = new Users();
+        user.setUserId("user-123");
+        user.setRoles(new HashSet<>(Arrays.asList(roles)));
+        return user;
     }
 }

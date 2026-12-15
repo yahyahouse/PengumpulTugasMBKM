@@ -96,7 +96,6 @@ public class AuthController {
                     "\"namaLengkap\":\"userTestLengkap\"," +
                     "\"password\":\"userTest1234\"," +
                     "\"npm\":\"1234567891011\"," +
-                    "\"role\":[\"DOSEN\", \"MAHASISWA\", \"ADMIN\"]," +
                     "\"prodi\":[\"TI\"]" +
                     "}")
             @RequestBody SignupRequest signupRequest) {
