@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import com.fasilkom.pengumpulmbkm.model.LaporanInput;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.controller.LaporanController;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
@@ -72,9 +73,9 @@ class LaporanControllerTest {
     @Test
     void testUploadLaporan_Success() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.uploadLaporan(anyString(), anyString(), anyInt(), any())).thenReturn(mockLaporan);
+        when(laporanService.uploadLaporan(anyString(), any(LaporanInput.class), any())).thenReturn(mockLaporan);
 
-        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -82,9 +83,9 @@ class LaporanControllerTest {
     @Test
     void testUploadLaporan_IllegalArgumentException() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.uploadLaporan(anyString(), anyString(), anyInt(), any())).thenThrow(new IllegalArgumentException("Invalid"));
+        when(laporanService.uploadLaporan(anyString(), any(LaporanInput.class), any())).thenThrow(new IllegalArgumentException("Invalid"));
 
-        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
@@ -92,9 +93,9 @@ class LaporanControllerTest {
     @Test
     void testUploadLaporan_GeneralException() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.uploadLaporan(anyString(), anyString(), anyInt(), any())).thenThrow(new RuntimeException("Oops"));
+        when(laporanService.uploadLaporan(anyString(), any(LaporanInput.class), any())).thenThrow(new RuntimeException("Oops"));
 
-        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
@@ -102,9 +103,9 @@ class LaporanControllerTest {
     @Test
     void testUpdateLaporan_Success() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any())).thenReturn(mockLaporan);
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), any(LaporanInput.class), any())).thenReturn(mockLaporan);
 
-        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Updated Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Judul", "Minggu 1", "Updated Content", 1, auth);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
     }
@@ -112,9 +113,9 @@ class LaporanControllerTest {
     @Test
     void testUpdateLaporan_IllegalArgumentException() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any())).thenThrow(new IllegalArgumentException("Not Found"));
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), any(LaporanInput.class), any())).thenThrow(new IllegalArgumentException("Not Found"));
 
-        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
@@ -122,9 +123,9 @@ class LaporanControllerTest {
     @Test
     void testUpdateLaporan_AccessDeniedException() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any())).thenThrow(new AccessDeniedException("Denied"));
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), any(LaporanInput.class), any())).thenThrow(new AccessDeniedException("Denied"));
 
-        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
     }
@@ -132,9 +133,9 @@ class LaporanControllerTest {
     @Test
     void testUpdateLaporan_GeneralException() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any())).thenThrow(new RuntimeException("Oops"));
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), any(LaporanInput.class), any())).thenThrow(new RuntimeException("Oops"));
 
-        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }
@@ -196,10 +197,10 @@ class LaporanControllerTest {
     @Test
     void testUpdateLaporan_AlreadyApproved_returnsConflict() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.updateLaporanBusinessLogic(anyInt(), anyString(), anyInt(), any()))
+        when(laporanService.updateLaporanBusinessLogic(anyInt(), any(LaporanInput.class), any()))
                 .thenThrow(new IllegalStateException(CommonConstant.SUDAH_DITERIMA));
 
-        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.updatelaporan(1, "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertEquals(CommonConstant.SUDAH_DITERIMA, response.getBody().getTransaction().getMessage());
@@ -208,10 +209,10 @@ class LaporanControllerTest {
     @Test
     void testUploadLaporan_SelfSupervision_returnsBadRequest() {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
-        when(laporanService.uploadLaporan(anyString(), anyString(), anyInt(), any()))
+        when(laporanService.uploadLaporan(anyString(), any(LaporanInput.class), any()))
                 .thenThrow(new IllegalStateException(CommonConstant.PEMBIMBING_DIRI_SENDIRI));
 
-        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Content", 1, auth);
+        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Judul", "Minggu 1", "Content", 1, auth);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         assertEquals(CommonConstant.PEMBIMBING_DIRI_SENDIRI, response.getBody().getTransaction().getMessage());

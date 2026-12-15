@@ -17,6 +17,8 @@ public class DosenResponse {
     private Set<Roles> role;
     private Set<Prodi> prodi;
     private String noHp;
+    /** Reports plus final projects this lecturer supervises; a lecturer with any cannot be deleted. */
+    private long jumlahBimbingan;
 
     public DosenResponse(Dosen dosen) {
         this.dosenId = dosen.getDosenId();

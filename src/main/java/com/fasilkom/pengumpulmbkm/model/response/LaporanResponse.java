@@ -15,6 +15,8 @@ public class LaporanResponse {
     private String npmMahasiswa;
     private String namaDosen;
     private Integer programId;
+    private String judul;
+    private String periode;
     private String laporan;
     private Boolean verifikasi;
     private String catatan;
@@ -29,6 +31,8 @@ public class LaporanResponse {
         this.npmMahasiswa = DisplayNames.npmOf(laporan.getUserId());
         this.namaDosen = DisplayNames.of(laporan.getDosenId());
         this.programId = laporan.getProgramId().getProgramId();
+        this.judul = laporan.getJudul();
+        this.periode = laporan.getPeriode();
         this.laporan = laporan.getLaporan();
         this.verifikasi = laporan.getVerifikasi();
         this.catatan = laporan.getCatatan();

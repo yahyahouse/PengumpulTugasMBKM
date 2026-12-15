@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm;
 
+import com.fasilkom.pengumpulmbkm.model.riwayat.JenisKiriman;
+import com.fasilkom.pengumpulmbkm.model.riwayat.AksiRiwayat;
+import com.fasilkom.pengumpulmbkm.service.RiwayatService;
 import com.fasilkom.pengumpulmbkm.util.UploadedFiles;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import com.fasilkom.pengumpulmbkm.controller.TugasAkhirController;
@@ -38,6 +41,9 @@ class TugasAkhirControllerTest {
 
     @Autowired
     private TugasAkhirController tugasAkhirController;
+
+    @MockitoBean
+    private RiwayatService riwayatService;
 
     @MockitoBean
     private UsersService usersService;
@@ -350,5 +356,21 @@ class TugasAkhirControllerTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         verify(tugasAkhirService, never()).saveTugasAkhir(any());
+    }
+
+    @Test
+    void testSubmitAndRevise_areRecordedInHistory() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(usersService.findByUserId(anyString())).thenReturn(mockUser);
+        when(dosenService.getDosenByDosenId(anyString())).thenReturn(mockDosen);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        when(tugasAkhirService.findByTugasAkhirId(anyInt())).thenReturn(mockTa);
+        MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", PDF);
+
+        tugasAkhirController.uploadTugasAkhir("dosen-123", 1, file, file, file, file, auth);
+        verify(riwayatService).catat(eq(JenisKiriman.TUGAS_AKHIR), any(), eq(AksiRiwayat.DIKIRIM), isNull(), eq(mockUser));
+
+        tugasAkhirController.updateTugasAkhir(1, 1, file, null, null, null, auth);
+        verify(riwayatService).catat(JenisKiriman.TUGAS_AKHIR, 1, AksiRiwayat.DIREVISI, null, mockUser);
     }
 }

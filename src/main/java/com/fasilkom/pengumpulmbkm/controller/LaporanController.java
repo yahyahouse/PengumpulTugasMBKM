@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
+import jakarta.validation.constraints.Size;
+import com.fasilkom.pengumpulmbkm.model.LaporanInput;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.response.LaporanResponse;
@@ -61,14 +63,21 @@ public class LaporanController {
             @Parameter(description = "Masukan ID dosen sesuai dengan SK", example = "123")
             @NotBlank(message = "dosenId cannot be null")
             @RequestParam("dosenId") String dosenId,
-            @Parameter(description = "Menambahkan Laporan", example = "hac verterem curae impetus aenean")
+            @Parameter(description = "Judul laporan", example = "Minggu 3: Membangun API autentikasi")
+            @NotBlank @Size(max = 150)
+            @RequestParam("judul") String judul,
+            @Parameter(description = "Periode laporan", example = "Minggu ke-3")
+            @NotBlank @Size(max = 50)
+            @RequestParam("periode") String periode,
+            @Parameter(description = "Isi laporan atau tautan dokumen", example = "hac verterem curae impetus aenean")
+            @NotBlank
             @RequestParam("laporan") String laporanMBKM,
             @Parameter(description = "Masukan Program ID sesuai yang diikuti", example = "123")
             @RequestParam("program_id") Integer programId,
             Authentication authentication) {
         try {
             Users user = usersService.findByUsername(authentication.getName());
-            Laporan laporan = laporanService.uploadLaporan(dosenId, laporanMBKM, programId, user);
+            Laporan laporan = laporanService.uploadLaporan(dosenId, new LaporanInput(judul, periode, laporanMBKM, programId), user);
 
             structuredLogger.newLog()
                     .withLogLevel(LogLevel.INFO)
@@ -103,7 +112,14 @@ public class LaporanController {
     public ResponseEntity<BaseResponse> updatelaporan(
             @Parameter(description = "ID Laporan", example = "123")
             @PathVariable("laporanId") Integer laporanId,
-            @Parameter(description = "Isi laporan", example = "consetetur elit sed ubique ferri")
+            @Parameter(description = "Judul laporan", example = "Minggu 3: Membangun API autentikasi")
+            @NotBlank @Size(max = 150)
+            @RequestParam("judul") String judul,
+            @Parameter(description = "Periode laporan", example = "Minggu ke-3")
+            @NotBlank @Size(max = 50)
+            @RequestParam("periode") String periode,
+            @Parameter(description = "Isi laporan atau tautan dokumen", example = "consetetur elit sed ubique ferri")
+            @NotBlank
             @RequestParam("laporan") String laporan,
             @Parameter(description = "ID Program MBKM", example = "123")
             @RequestParam("program_id") Integer programId,
@@ -111,7 +127,7 @@ public class LaporanController {
     ) {
         try {
             Users users = usersService.findByUsername(authentication.getName());
-            Laporan laporanSave = laporanService.updateLaporanBusinessLogic(laporanId, laporan, programId, users);
+            Laporan laporanSave = laporanService.updateLaporanBusinessLogic(laporanId, new LaporanInput(judul, periode, laporan, programId), users);
 
             structuredLogger.newLog()
                     .withLogLevel(LogLevel.INFO)

@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm.config;
 
+import jakarta.servlet.http.Cookie;
 import com.fasilkom.pengumpulmbkm.model.UserDetailsImpl;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -104,5 +105,40 @@ class AuthTokenFilterTest {
 
         assertNull(SecurityContextHolder.getContext().getAuthentication());
         assertNotNull(chain.getRequest());
+    }
+
+    @Test
+    void sessionCookie_authenticatesWhenNoHeader() throws Exception {
+        UserDetailsImpl user = new UserDetailsImpl("id-1", "alice", "a@test.com", "pw", List.of());
+        when(jwtUtils.validateJwtToken("cookie-token")).thenReturn(true);
+        when(jwtUtils.getUsernameFromJwtToken("cookie-token")).thenReturn("alice");
+        when(userDetailsService.loadUserByUsername("alice")).thenReturn(user);
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(AuthCookies.SESSION_COOKIE, "cookie-token"));
+
+        filter.doFilter(request, response, chain);
+
+        assertSame(user, SecurityContextHolder.getContext().getAuthentication().getPrincipal());
+    }
+
+    @Test
+    void bearerHeader_winsOverCookie() throws Exception {
+        when(jwtUtils.validateJwtToken("header-token")).thenReturn(false);
+        MockHttpServletRequest request = requestWithAuthHeader("Bearer header-token");
+        request.setCookies(new Cookie(AuthCookies.SESSION_COOKIE, "cookie-token"));
+
+        filter.doFilter(request, response, chain);
+
+        verify(jwtUtils, never()).validateJwtToken("cookie-token");
+    }
+
+    @Test
+    void emptySessionCookie_isIgnored() throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.setCookies(new Cookie(AuthCookies.SESSION_COOKIE, ""));
+
+        filter.doFilter(request, response, chain);
+
+        verifyNoInteractions(jwtUtils);
     }
 }

@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.repository.TugasAkhirRepository;
+import com.fasilkom.pengumpulmbkm.repository.LaporanRepository;
 import com.fasilkom.pengumpulmbkm.model.enumeration.ERole;
 import com.fasilkom.pengumpulmbkm.model.roles.Roles;
 import com.fasilkom.pengumpulmbkm.model.users.Users;
@@ -36,6 +38,12 @@ class DosenServiceTest {
 
     @Mock
     private RoleRepository roleRepository;
+
+    @Mock
+    private LaporanRepository laporanRepository;
+
+    @Mock
+    private TugasAkhirRepository tugasAkhirRepository;
 
     @InjectMocks
     private DosenServiceImpl dosenService;
@@ -151,5 +159,13 @@ class DosenServiceTest {
         user.setUserId("user-123");
         user.setRoles(new HashSet<>(Arrays.asList(roles)));
         return user;
+    }
+
+    @Test
+    void testCountBimbingan_addsReportsAndFinalProjects() {
+        when(laporanRepository.countByDosenId_DosenId("dosen-123")).thenReturn(2L);
+        when(tugasAkhirRepository.countByDosenId_DosenId("dosen-123")).thenReturn(1L);
+
+        assertEquals(3L, dosenService.countBimbingan("dosen-123"));
     }
 }

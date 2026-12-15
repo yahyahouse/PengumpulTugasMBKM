@@ -1,5 +1,12 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Page;
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
+import com.fasilkom.pengumpulmbkm.model.riwayat.JenisKiriman;
+import com.fasilkom.pengumpulmbkm.model.riwayat.AksiRiwayat;
+import com.fasilkom.pengumpulmbkm.model.LaporanInput;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -35,6 +42,9 @@ class LaporanServiceTest {
 
     @Mock
     private ProgramService programService;
+
+    @Mock
+    private RiwayatService riwayatService;
 
     @InjectMocks
     private LaporanServiceImpl laporanService;
@@ -92,13 +102,6 @@ class LaporanServiceTest {
         assertEquals(1, result.size());
     }
 
-    @Test
-    void testGetAllLaporan() {
-        List<Laporan> list = Arrays.asList(mockLaporan);
-        when(laporanRepository.getAllLaporan()).thenReturn(list);
-        List<Laporan> result = laporanService.getAllLaporan();
-        assertEquals(1, result.size());
-    }
 
     @Test
     void testUpdateLaporan() {
@@ -115,7 +118,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
         when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
 
-        Laporan result = laporanService.uploadLaporan("dosen-456", "Content", 1, mockUser);
+        Laporan result = laporanService.uploadLaporan("dosen-456", new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser);
         assertNotNull(result);
         verify(laporanRepository).save(any(Laporan.class));
     }
@@ -124,7 +127,7 @@ class LaporanServiceTest {
     void testUploadLaporan_DosenNotFound() {
         when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(null);
         assertThrows(IllegalArgumentException.class, () -> 
-            laporanService.uploadLaporan("dosen-456", "Content", 1, mockUser));
+            laporanService.uploadLaporan("dosen-456", new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
     }
 
     @Test
@@ -132,7 +135,7 @@ class LaporanServiceTest {
         when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(mockDosen);
         when(programService.findByProgramid(1)).thenReturn(null);
         assertThrows(IllegalArgumentException.class, () -> 
-            laporanService.uploadLaporan("dosen-456", "Content", 1, mockUser));
+            laporanService.uploadLaporan("dosen-456", new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
     }
 
     @Test
@@ -141,7 +144,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
         when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
 
-        Laporan result = laporanService.updateLaporanBusinessLogic(1, "Updated Content", 1, mockUser);
+        Laporan result = laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Updated Content", 1), mockUser);
         assertNotNull(result);
         assertEquals("Updated Content", result.getLaporan());
     }
@@ -150,7 +153,7 @@ class LaporanServiceTest {
     void testUpdateLaporanBusinessLogic_LaporanNotFound() {
         when(laporanRepository.findByLaporanId(1)).thenReturn(null);
         assertThrows(IllegalArgumentException.class, () -> 
-            laporanService.updateLaporanBusinessLogic(1, "Content", 1, mockUser));
+            laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
     }
 
     @Test
@@ -161,7 +164,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
 
         assertThrows(AccessDeniedException.class, () -> 
-            laporanService.updateLaporanBusinessLogic(1, "Content", 1, anotherUser));
+            laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Content", 1), anotherUser));
     }
 
     @Test
@@ -170,7 +173,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(null);
 
         assertThrows(IllegalArgumentException.class, () ->
-            laporanService.updateLaporanBusinessLogic(1, "Content", 1, mockUser));
+            laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
         verify(laporanRepository, never()).save(any());
     }
 
@@ -182,7 +185,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(null)).thenReturn(other);
         when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
 
-        Laporan result = laporanService.updateLaporanBusinessLogic(1, "Content", null, mockUser);
+        Laporan result = laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Content", null), mockUser);
 
         assertSame(mockProgram, result.getProgramId());
     }
@@ -195,7 +198,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
         when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
 
-        Laporan result = laporanService.updateLaporanBusinessLogic(1, "Revisi", 1, mockUser);
+        Laporan result = laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Revisi", 1), mockUser);
 
         assertNull(result.getVerifikasi());
         assertEquals("Revisi", result.getLaporan());
@@ -209,7 +212,7 @@ class LaporanServiceTest {
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-            laporanService.updateLaporanBusinessLogic(1, "Content", 1, mockUser));
+            laporanService.updateLaporanBusinessLogic(1, new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
 
         assertEquals(CommonConstant.SUDAH_DITERIMA, ex.getMessage());
         assertEquals(true, mockLaporan.getVerifikasi());
@@ -222,9 +225,46 @@ class LaporanServiceTest {
         when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(mockDosen);
 
         IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
-            laporanService.uploadLaporan("dosen-456", "Content", 1, mockUser));
+            laporanService.uploadLaporan("dosen-456", new LaporanInput("Judul", "Minggu 1", "Content", 1), mockUser));
 
         assertEquals(CommonConstant.PEMBIMBING_DIRI_SENDIRI, ex.getMessage());
         verify(laporanRepository, never()).save(any());
+    }
+
+    @Test
+    void testSubmitAndRevise_storeTitlePeriodAndRecordHistory() {
+        Users lecturerAccount = new Users();
+        lecturerAccount.setUserId("lecturer-user");
+        mockDosen.setUserId(lecturerAccount);
+        when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(mockDosen);
+        when(programService.findByProgramid(1)).thenReturn(mockProgram);
+        when(laporanRepository.save(any(Laporan.class))).thenAnswer(inv -> {
+            Laporan saved = inv.getArgument(0);
+            saved.setLaporanId(42);
+            return saved;
+        });
+
+        Laporan created = laporanService.uploadLaporan("dosen-456", new LaporanInput("Minggu 3: API", "Minggu ke-3", "Isi", 1), mockUser);
+
+        assertEquals("Minggu 3: API", created.getJudul());
+        assertEquals("Minggu ke-3", created.getPeriode());
+        verify(riwayatService).catat(JenisKiriman.LAPORAN, 42, AksiRiwayat.DIKIRIM, null, mockUser);
+
+        when(laporanRepository.findByLaporanId(42)).thenReturn(created);
+        created.setUserId(mockUser);
+        Laporan revised = laporanService.updateLaporanBusinessLogic(42, new LaporanInput("Judul baru", "Minggu ke-4", "Isi baru", 1), mockUser);
+
+        assertEquals("Judul baru", revised.getJudul());
+        assertEquals("Minggu ke-4", revised.getPeriode());
+        verify(riwayatService).catat(JenisKiriman.LAPORAN, 42, AksiRiwayat.DIREVISI, null, mockUser);
+    }
+
+    @Test
+    void testSearch_passesFilterToRepository() {
+        PageRequest pageable = PageRequest.of(1, 5);
+        Page<Laporan> page = new PageImpl<>(List.of(mockLaporan));
+        when(laporanRepository.search("pending", 2, "dosen-456", "%budi%", pageable)).thenReturn(page);
+
+        assertSame(page, laporanService.search(new SubmissionFilter("pending", 2, "dosen-456", "Budi"), pageable));
     }
 }

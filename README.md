@@ -26,6 +26,7 @@ API berjalan di `http://localhost:8083`. Swagger UI: `http://localhost:8083/swag
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Koneksi PostgreSQL | PostgreSQL lokal, `postgres`/`postgres` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Membuat admin pertama saat start jika belum ada admin. Jika email sudah terdaftar, akun itu diberi role ADMIN. | kosong (dilewati) |
 | `ADMIN_USERNAME` | Username admin yang dibuat | `administrator` |
+| `AUTH_COOKIE_SECURE` | Tandai cookie sesi `Secure`. Wajib `true` saat dilayani lewat HTTPS. | `false` |
 | `CORS_ALLOWED_ORIGINS` | Origin frontend yang boleh memanggil API, dipisah koma | `http://localhost:5173` |
 
 ## Role
@@ -39,3 +40,12 @@ API berjalan di `http://localhost:8083`. Swagger UI: `http://localhost:8083/swag
 ```bash
 ./mvnw test   # laporan coverage di target/site/jacoco
 ```
+
+## Autentikasi
+
+- Browser: login menyetel cookie `MBKM_SESSION` (HttpOnly, SameSite=Lax). Request yang mengubah data wajib menyertakan header `X-XSRF-TOKEN` berisi nilai cookie `XSRF-TOKEN`. Frontend dan API harus berada di origin yang sama (frontend mem-proxy `/api` ke backend), supaya cookie berlaku.
+- Klien API (Swagger, skrip): kirim `Authorization: Bearer <token>` dari respons login. Header ini tidak perlu token CSRF.
+
+## Migrasi database
+
+Flyway (`src/main/resources/db/migration`) menangani perubahan yang tidak bisa dilakukan `ddl-auto=update`, misalnya mengubah tipe kolom. Database yang sudah ada otomatis di-baseline di versi 1.

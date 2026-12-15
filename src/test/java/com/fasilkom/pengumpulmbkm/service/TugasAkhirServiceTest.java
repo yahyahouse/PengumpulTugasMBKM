@@ -1,5 +1,11 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import static org.mockito.Mockito.when;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Page;
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
 import com.fasilkom.pengumpulmbkm.model.tugas.TugasAkhir;
 import com.fasilkom.pengumpulmbkm.repository.TugasAkhirRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -84,10 +90,11 @@ class TugasAkhirServiceTest {
     }
 
     @Test
-    void testGetAllTugasAkhir() {
-        List<TugasAkhir> list = Arrays.asList(mockTa);
-        when(tugasAkhirRepository.getAllTugasAkhir()).thenReturn(list);
-        List<TugasAkhir> result = tugasAkhirService.getAllTugasAkhir();
-        assertEquals(1, result.size());
+    void testSearch_passesFilterToRepository() {
+        PageRequest pageable = PageRequest.of(0, 20);
+        Page<TugasAkhir> page = new PageImpl<>(List.of());
+        when(tugasAkhirRepository.search(null, null, null, null, pageable)).thenReturn(page);
+
+        assertSame(page, tugasAkhirService.search(new SubmissionFilter(null, null, null, null), pageable));
     }
 }

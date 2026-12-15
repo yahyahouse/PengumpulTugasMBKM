@@ -1,6 +1,12 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
 
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.PageRequest;
+import com.fasilkom.pengumpulmbkm.model.response.PageResponse;
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
 import com.fasilkom.pengumpulmbkm.model.response.*;
 import com.fasilkom.pengumpulmbkm.model.tugas.Laporan;
 import com.fasilkom.pengumpulmbkm.model.tugas.TugasAkhir;
@@ -32,6 +38,8 @@ import java.util.List;
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin")
 public class AdminController {
+
+    private static final Sort NEWEST_FIRST = Sort.by(Sort.Direction.DESC, "waktuPengumpulan");
 
     private final DosenService dosenService;
 
@@ -74,9 +82,7 @@ public class AdminController {
         try {
             boolean existDosen = dosenService.existsDosenByDosenId(dosenId);
             if (existDosen) {
-                List<TugasAkhir> tugasAkhir = tugasAkhirService.getTugasAkhirByDosenId(dosenId);
-                List<Laporan> laporan = laporanService.findLaporanByDosenId(dosenId);
-                if (tugasAkhir.isEmpty() && laporan.isEmpty()) {
+                if (dosenService.countBimbingan(dosenId) == 0) {
                     dosenService.removeDosen(dosenId);
                     return ResponseUtil.ok("Successfully delete Lecturer", null);
                 }
@@ -106,9 +112,19 @@ public class AdminController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = BaseResponse.class))),
     })
     @GetMapping("/reports")
-    public ResponseEntity<BaseResponse> getAllLaporan() {
-        List<LaporanResponse> laporan = laporanService.getAllLaporan().stream().map(LaporanResponse::new).toList();
-        return ResponseUtil.ok(laporan);
+    public ResponseEntity<BaseResponse> getAllLaporan(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @Parameter(description = "pending | approved | rejected") @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer program,
+            @RequestParam(required = false) String dosen,
+            @Parameter(description = "Nama/NPM mahasiswa atau judul") @RequestParam(required = false) String q) {
+        try {
+            SubmissionFilter filter = new SubmissionFilter(status, program, dosen, q);
+            return ResponseUtil.ok(PageResponse.of(laporanService.search(filter, PageRequest.of(page, size, NEWEST_FIRST)), LaporanResponse::new));
+        } catch (IllegalArgumentException e) {
+            return ResponseUtil.error(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     @Operation(summary = "Menampilkan Seluruh Tugas Akhir Mahasiswa ")
@@ -117,9 +133,19 @@ public class AdminController {
                     content = @Content(mediaType = MediaType.APPLICATION_JSON_VALUE, schema = @Schema(implementation = BaseResponse.class))),
     })
     @GetMapping("/final-projects")
-    public ResponseEntity<BaseResponse> getAllTugasAkhir() {
-        List<TugasAkhirResponse> ta = tugasAkhirService.getAllTugasAkhir().stream().map(TugasAkhirResponse::new).toList();
-        return ResponseUtil.ok(ta);
+    public ResponseEntity<BaseResponse> getAllTugasAkhir(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
+            @Parameter(description = "pending | approved | rejected") @RequestParam(required = false) String status,
+            @RequestParam(required = false) Integer program,
+            @RequestParam(required = false) String dosen,
+            @Parameter(description = "Nama/NPM mahasiswa") @RequestParam(required = false) String q) {
+        try {
+            SubmissionFilter filter = new SubmissionFilter(status, program, dosen, q);
+            return ResponseUtil.ok(PageResponse.of(tugasAkhirService.search(filter, PageRequest.of(page, size, NEWEST_FIRST)), TugasAkhirResponse::new));
+        } catch (IllegalArgumentException e) {
+            return ResponseUtil.error(HttpStatus.BAD_REQUEST, e.getMessage());
+        }
     }
 
     @Operation(summary = "menampilkan detail Laporan Tugas Akhir berdasarkan tugasAkhirId")

@@ -30,13 +30,20 @@ public class Laporan implements Serializable {
     @JoinColumn(name = "program_id")
     private Program programId;
 
-    @Column(name = "laporan")
+    @Column(name = "judul", length = 150)
+    private String judul;
+
+    /** Reporting period as written by the student, e.g. "Minggu ke-3" or "Januari 2027". */
+    @Column(name = "periode", length = 50)
+    private String periode;
+
+    @Column(name = "laporan", columnDefinition = "TEXT")
     private String laporan;
 
     @Column(name = "verifikasi")
     private Boolean verifikasi;
 
-    @Column(name = "catatan")
+    @Column(name = "catatan", columnDefinition = "TEXT")
     private String catatan;
 
     @Column(name = "waktu_pengumpulan")

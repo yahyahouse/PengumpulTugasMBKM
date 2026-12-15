@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.fasilkom.pengumpulmbkm.model.tugas.TugasAkhir;
 import org.springframework.stereotype.Service;
 
@@ -22,5 +25,5 @@ public interface TugasAkhirService {
 
     List<TugasAkhir> getTugasAkhirByDosenId(String dosenId);
 
-    List<TugasAkhir> getAllTugasAkhir();
+    Page<TugasAkhir> search(SubmissionFilter filter, Pageable pageable);
 }
