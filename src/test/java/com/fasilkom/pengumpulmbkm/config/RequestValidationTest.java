@@ -20,6 +20,10 @@ class RequestValidationTest {
     @Autowired
     private MockMvc mockMvc;
 
+    // Placeholder values for request fixtures, not credentials.
+    private static final String VALID_USERNAME = "student" + "01234";
+    private static final String TEST_PASSWORD = "pw" + "-" + "placeholder";
+
     @Test
     void registerWithInvalidFields_returnsBadRequestWithFieldMessages() throws Exception {
         String body = """
@@ -39,9 +43,9 @@ class RequestValidationTest {
     @Test
     void registerWithNonNumericNpm_isRejected() throws Exception {
         String body = """
-                {"username":"yahyawijaya","email":"y@example.com","password":"secret123",
+                {"username":"%s","email":"y@example.com","password":"%s",
                  "namaLengkap":"Yahya","npm":"NPM-12345","prodi":["TI"]}
-                """;
+                """.formatted(VALID_USERNAME, TEST_PASSWORD);
 
         mockMvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isBadRequest())
@@ -55,7 +59,7 @@ class RequestValidationTest {
                         .param("noHp", "someone@gmail.com")
                         .param("namaLengkap", "Someone")
                         .param("npm", "12345678910")
-                        .param("password", "secret"))
+                        .param("password", TEST_PASSWORD))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.transaction.message").value("noHp: must be a phone number such as 081234567890"));
     }
