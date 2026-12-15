@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm.config;
 
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.yahya.commonlogger.StructuredLogger;
 import jakarta.validation.ConstraintViolationException;
@@ -33,5 +34,12 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
         assertEquals("Internal Server Error: boom", response.getBody().getTransaction().getMessage());
+    }
+
+    @Test
+    void oversizedUpload_returnsPayloadTooLarge() {
+        ResponseEntity<BaseResponse> response = handler.handleMaxUploadSize(new MaxUploadSizeExceededException(20L * 1024 * 1024));
+
+        assertEquals(HttpStatus.PAYLOAD_TOO_LARGE, response.getStatusCode());
     }
 }

@@ -16,7 +16,11 @@ class DisplayNames {
         return fullName == null || fullName.isBlank() ? user.getUsername() : fullName;
     }
 
-    static String of(Dosen dosen) {
+    static String npmOf(Users user) {
+        return user == null ? null : user.getNpm();
+    }
+
+        static String of(Dosen dosen) {
         return dosen == null ? null : of(dosen.getUserId());
     }
 }

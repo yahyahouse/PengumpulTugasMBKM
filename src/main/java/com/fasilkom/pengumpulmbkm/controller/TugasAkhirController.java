@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
+import com.fasilkom.pengumpulmbkm.util.UploadedFiles;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.response.MessageResponse;
@@ -96,14 +97,24 @@ public class TugasAkhirController {
             if (program == null) {
                 return ResponseUtil.error(HttpStatus.NOT_FOUND, PROGRAM_MBKM_NOT_FOUND);
             }
+            if (dosen.getUserId() != null && dosen.getUserId().getUserId().equals(users.getUserId())) {
+                return ResponseUtil.error(HttpStatus.BAD_REQUEST, PEMBIMBING_DIRI_SENDIRI);
+            }
+            byte[] sertifikatBytes = sertifikat.getBytes();
+            byte[] lembarPengesahanBytes = lembarPengesahan.getBytes();
+            byte[] nilaiBytes = nilai.getBytes();
+            byte[] laporanBytes = laporanTugasAkhir.getBytes();
+            if (!allPdfOrImage(sertifikatBytes, lembarPengesahanBytes, nilaiBytes, laporanBytes)) {
+                return ResponseUtil.error(HttpStatus.BAD_REQUEST, UploadedFiles.ALLOWED_TYPES_MESSAGE);
+            }
             LocalDateTime currentTime = LocalDateTime.now();
             ta.setUserId(users);
             ta.setDosenId(dosen);
             ta.setProgramId(program);
-            ta.setSertifikat(sertifikat.getBytes());
-            ta.setLembarPengesahan(lembarPengesahan.getBytes());
-            ta.setNilai(nilai.getBytes());
-            ta.setLaporanTugasAkhir(laporanTugasAkhir.getBytes());
+            ta.setSertifikat(sertifikatBytes);
+            ta.setLembarPengesahan(lembarPengesahanBytes);
+            ta.setNilai(nilaiBytes);
+            ta.setLaporanTugasAkhir(laporanBytes);
             ta.setVerifikasi(null);
             ta.setWaktuPengumpulan(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
@@ -160,17 +171,24 @@ public class TugasAkhirController {
             if (Boolean.TRUE.equals(ta.getVerifikasi())) {
                 return ResponseUtil.error(HttpStatus.CONFLICT, SUDAH_DITERIMA);
             }
-            if (sertifikat != null) {
-                ta.setSertifikat(sertifikat.getBytes());
+            byte[] sertifikatBytes = sertifikat != null ? sertifikat.getBytes() : null;
+            byte[] lembarPengesahanBytes = lembarPengesahan != null ? lembarPengesahan.getBytes() : null;
+            byte[] nilaiBytes = nilai != null ? nilai.getBytes() : null;
+            byte[] laporanBytes = laporanTugasAkhir != null ? laporanTugasAkhir.getBytes() : null;
+            if (!allPdfOrImage(sertifikatBytes, lembarPengesahanBytes, nilaiBytes, laporanBytes)) {
+                return ResponseUtil.error(HttpStatus.BAD_REQUEST, UploadedFiles.ALLOWED_TYPES_MESSAGE);
             }
-            if (lembarPengesahan != null) {
-                ta.setLembarPengesahan(lembarPengesahan.getBytes());
+            if (sertifikatBytes != null) {
+                ta.setSertifikat(sertifikatBytes);
             }
-            if (nilai != null) {
-                ta.setNilai(nilai.getBytes());
+            if (lembarPengesahanBytes != null) {
+                ta.setLembarPengesahan(lembarPengesahanBytes);
             }
-            if (laporanTugasAkhir != null) {
-                ta.setLaporanTugasAkhir(laporanTugasAkhir.getBytes());
+            if (nilaiBytes != null) {
+                ta.setNilai(nilaiBytes);
+            }
+            if (laporanBytes != null) {
+                ta.setLaporanTugasAkhir(laporanBytes);
             }
             ta.setProgramId(program);
             // A revised final project goes back to the lecturer's queue.
@@ -231,5 +249,15 @@ public class TugasAkhirController {
                 ta.stream().map(TugasAkhirResponse::new).toList();
 
         return ResponseUtil.ok(taGetResponse);
+    }
+
+    /** Null entries are files that were not sent (allowed on update); every sent file must be PDF or an image. */
+    private static boolean allPdfOrImage(byte[]... files) {
+        for (byte[] file : files) {
+            if (file != null && !UploadedFiles.isPdfOrImage(file)) {
+                return false;
+            }
+        }
+        return true;
     }
 }

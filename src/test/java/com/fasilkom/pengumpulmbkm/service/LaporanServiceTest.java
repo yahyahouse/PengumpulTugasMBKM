@@ -108,6 +108,9 @@ class LaporanServiceTest {
 
     @Test
     void testUploadLaporan_Success() {
+        Users lecturerAccount = new Users();
+        lecturerAccount.setUserId("lecturer-user");
+        mockDosen.setUserId(lecturerAccount);
         when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(mockDosen);
         when(programService.findByProgramid(1)).thenReturn(mockProgram);
         when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
@@ -210,6 +213,18 @@ class LaporanServiceTest {
 
         assertEquals(CommonConstant.SUDAH_DITERIMA, ex.getMessage());
         assertEquals(true, mockLaporan.getVerifikasi());
+        verify(laporanRepository, never()).save(any());
+    }
+
+    @Test
+    void testUploadLaporan_SelfSupervision_isRejected() {
+        mockDosen.setUserId(mockUser);
+        when(dosenService.getDosenByDosenId("dosen-456")).thenReturn(mockDosen);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            laporanService.uploadLaporan("dosen-456", "Content", 1, mockUser));
+
+        assertEquals(CommonConstant.PEMBIMBING_DIRI_SENDIRI, ex.getMessage());
         verify(laporanRepository, never()).save(any());
     }
 }

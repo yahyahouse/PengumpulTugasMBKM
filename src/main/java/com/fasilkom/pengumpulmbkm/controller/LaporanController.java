@@ -77,6 +77,8 @@ public class LaporanController {
             return ResponseUtil.ok(new LaporanResponse(laporan));
         } catch (IllegalArgumentException e) {
             return ResponseUtil.error(HttpStatus.NOT_FOUND, e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseUtil.error(HttpStatus.BAD_REQUEST, e.getMessage());
         } catch (Exception e) {
             structuredLogger.newLog()
                     .withLogLevel(LogLevel.ERROR)

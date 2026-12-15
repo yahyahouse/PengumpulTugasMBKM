@@ -1,6 +1,8 @@
 package com.fasilkom.pengumpulmbkm.model;
 
 
+import com.fasilkom.pengumpulmbkm.util.ValidationRules;
+import jakarta.validation.constraints.Pattern;
 import lombok.Data;
 
 
@@ -34,7 +36,7 @@ public class SignupRequest {
     private String namaLengkap;
 
     @NotBlank
-    @Size(min = 10, max = 50)
+    @Pattern(regexp = ValidationRules.NPM_PATTERN, message = ValidationRules.NPM_MESSAGE)
     private String npm;
 
 }
