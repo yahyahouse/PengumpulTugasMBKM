@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import org.mockito.ArgumentCaptor;
 import com.fasilkom.pengumpulmbkm.config.JwtUtils;
 import com.fasilkom.pengumpulmbkm.model.JwtResponse;
 import com.fasilkom.pengumpulmbkm.model.SignupRequest;
@@ -103,31 +104,30 @@ class AuthServiceTest {
     }
 
     @Test
-    void testRegisterUser_SuccessWithAllRoles() {
+    void testRegisterUser_AlwaysCreatesStudent() {
         SignupRequest request = new SignupRequest();
         request.setUsername("newuser");
         request.setEmail("new@gmail.com");
         request.setPassword("password");
         request.setNamaLengkap("New User");
         request.setNpm("1234567890");
-        request.setRole(new HashSet<>(Arrays.asList("ADMIN", "DOSEN", "MAHASISWA")));
         request.setProdi(new HashSet<>(Arrays.asList("TI", "SI")));
 
         when(usersRepository.existsByUsername("newuser")).thenReturn(false);
         when(usersRepository.existsByEmail("new@gmail.com")).thenReturn(false);
         when(passwordEncoder.encode("password")).thenReturn("encoded");
-        
-        when(roleRepository.findByName(ERole.ADMIN)).thenReturn(Optional.of(new Roles()));
-        when(roleRepository.findByName(ERole.DOSEN)).thenReturn(Optional.of(new Roles()));
-        when(roleRepository.findByName(ERole.MAHASISWA)).thenReturn(Optional.of(new Roles()));
-        
+        when(roleRepository.findByName(ERole.MAHASISWA)).thenReturn(Optional.of(mockRole));
         when(prodiRepository.findByName(EProdi.TI)).thenReturn(Optional.of(new Prodi()));
         when(prodiRepository.findByName(EProdi.SI)).thenReturn(Optional.of(new Prodi()));
 
         MessageResponse result = authService.registerUser(request);
 
         assertEquals("User registered successfully", result.getMessage());
-        verify(usersRepository).save(any(Users.class));
+        ArgumentCaptor<Users> saved = ArgumentCaptor.forClass(Users.class);
+        verify(usersRepository).save(saved.capture());
+        assertEquals(Collections.singleton(mockRole), saved.getValue().getRoles());
+        verify(roleRepository, never()).findByName(ERole.ADMIN);
+        verify(roleRepository, never()).findByName(ERole.DOSEN);
     }
 
     @Test
@@ -136,7 +136,6 @@ class AuthServiceTest {
         request.setUsername("defaultuser");
         request.setEmail("default@gmail.com");
         request.setPassword("password");
-        request.setRole(null); // Should default to MAHASISWA
         request.setProdi(null); // Should default to TI
 
         when(usersRepository.existsByUsername("defaultuser")).thenReturn(false);
@@ -157,7 +156,6 @@ class AuthServiceTest {
         SignupRequest request = new SignupRequest();
         request.setUsername("user");
         request.setEmail("user@gmail.com");
-        request.setRole(Collections.singleton("MAHASISWA"));
 
         when(usersRepository.existsByUsername("user")).thenReturn(false);
         when(usersRepository.existsByEmail("user@gmail.com")).thenReturn(false);
@@ -202,28 +200,11 @@ class AuthServiceTest {
     }
 
     @Test
-    void testRegisterUser_EmptyRole_DefaultRoleMissing() {
-        SignupRequest request = new SignupRequest();
-        request.setUsername("user");
-        request.setEmail("user@gmail.com");
-        request.setPassword("password");
-        request.setRole(Collections.emptySet());
-
-        when(usersRepository.existsByUsername("user")).thenReturn(false);
-        when(usersRepository.existsByEmail("user@gmail.com")).thenReturn(false);
-        when(roleRepository.findByName(ERole.MAHASISWA)).thenReturn(Optional.empty());
-
-        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.registerUser(request));
-        assertEquals("Error: Role is not found", ex.getMessage());
-    }
-
-    @Test
     void testRegisterUser_EmptyProdi_DefaultProdiMissing() {
         SignupRequest request = new SignupRequest();
         request.setUsername("user");
         request.setEmail("user@gmail.com");
         request.setPassword("password");
-        request.setRole(Collections.emptySet());
         request.setProdi(Collections.emptySet());
 
         when(usersRepository.existsByUsername("user")).thenReturn(false);

@@ -70,7 +70,6 @@ class AuthControllerTest {
         request.setNamaLengkap("User Test Lengkap");
         request.setPassword("password123");
         request.setNpm("123455689976");
-        request.setRole(Collections.singleton(ERole.MAHASISWA.name()));
         request.setProdi(Collections.singleton(EProdi.TI.name()));
 
         MessageResponse messageResponse = new MessageResponse("User registered successfully");

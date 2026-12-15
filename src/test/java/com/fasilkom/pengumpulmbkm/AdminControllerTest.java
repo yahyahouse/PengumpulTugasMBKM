@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
@@ -67,6 +68,7 @@ class AdminControllerTest {
         // Verify the response
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("Successfully Added Lecturer", response.getBody().getTransaction().getMessage());
+        verify(dosenService).promoteToDosen(any(Users.class));
     }
 
     @Test
@@ -111,7 +113,7 @@ class AdminControllerTest {
         // Verify the response
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals("Successfully delete Lecturer", response.getBody().getTransaction().getMessage());
-        verify(dosenService).deletDosenByDosenId(dosenId);
+        verify(dosenService).removeDosen(dosenId);
     }
 
     @Test
@@ -142,7 +144,7 @@ class AdminControllerTest {
         // Set up the test scenario
         String dosenId = "123";
         when(dosenService.existsDosenByDosenId(dosenId)).thenReturn(true);
-        doThrow(new RuntimeException()).when(dosenService).deletDosenByDosenId(dosenId);
+        doThrow(new RuntimeException()).when(dosenService).removeDosen(dosenId);
 
         // Call the method under test
         ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
@@ -323,7 +325,7 @@ class AdminControllerTest {
         ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
-        verify(dosenService, never()).deletDosenByDosenId(dosenId);
+        verify(dosenService, never()).removeDosen(dosenId);
     }
 
     @Test

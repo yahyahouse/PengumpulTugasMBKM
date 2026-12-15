@@ -76,21 +76,11 @@ public class AuthServiceImpl implements AuthService {
         Users users = new Users(signupRequest.getUsername(), signupRequest.getEmail(),
                 passwordEncoder.encode(signupRequest.getPassword()));
 
-        //untuk roles
-        Set<String> strRoles = signupRequest.getRole();
+        // Self-registration always creates a student. Other roles are granted by an admin
+        // (see DosenService.promoteToDosen) or by AdminBootstrap for the first admin.
         Set<Roles> roles = new HashSet<>();
-
-        if (strRoles == null || strRoles.isEmpty()) {
-            Roles role = roleRepository.findByName(ERole.MAHASISWA)
-                    .orElseThrow(() -> new RuntimeException("Error: Role is not found"));
-            roles.add(role);
-        } else {
-            strRoles.forEach(role -> {
-                Roles roles1 = roleRepository.findByName(ERole.valueOf(role))
-                        .orElseThrow(() -> new RuntimeException("Error: Role " + role + " is not found"));
-                roles.add(roles1);
-            });
-        }
+        roles.add(roleRepository.findByName(ERole.MAHASISWA)
+                .orElseThrow(() -> new RuntimeException("Error: Role is not found")));
 
         //untuk prodi
         Set<String> strProdi = signupRequest.getProdi();

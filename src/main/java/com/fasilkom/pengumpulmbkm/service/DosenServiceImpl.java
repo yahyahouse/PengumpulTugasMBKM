@@ -1,5 +1,11 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.model.enumeration.ERole;
+import com.fasilkom.pengumpulmbkm.model.roles.Roles;
+import com.fasilkom.pengumpulmbkm.model.users.Users;
+import com.fasilkom.pengumpulmbkm.repository.RoleRepository;
+import com.fasilkom.pengumpulmbkm.repository.UsersRepository;
+import org.springframework.transaction.annotation.Transactional;
 import com.fasilkom.pengumpulmbkm.model.users.Dosen;
 import com.fasilkom.pengumpulmbkm.repository.DosenRepository;
 import lombok.RequiredArgsConstructor;
@@ -13,8 +19,20 @@ public class DosenServiceImpl implements DosenService {
 
     private final DosenRepository dosenRepository;
 
+    private final UsersRepository usersRepository;
+
+    private final RoleRepository roleRepository;
+
     @Override
-    public void saveDosen(Dosen dosen) {
+    @Transactional
+    public void promoteToDosen(Users user) {
+        Roles dosenRole = roleRepository.findByName(ERole.DOSEN)
+                .orElseThrow(() -> new IllegalStateException("Role DOSEN is not seeded"));
+        user.getRoles().add(dosenRole);
+        usersRepository.save(user);
+
+        Dosen dosen = new Dosen();
+        dosen.setUserId(user);
         dosenRepository.save(dosen);
     }
 
@@ -29,7 +47,17 @@ public class DosenServiceImpl implements DosenService {
     }
 
     @Override
-    public void deletDosenByDosenId(String dosenId) {
+    @Transactional
+    public void removeDosen(String dosenId) {
+        Dosen dosen = dosenRepository.findDosenByDosenId(dosenId);
+        if (dosen == null) {
+            throw new IllegalArgumentException("Dosen Not Found");
+        }
+        Users user = dosen.getUserId();
+        if (user != null) {
+            user.getRoles().removeIf(role -> role.getName() == ERole.DOSEN);
+            usersRepository.save(user);
+        }
         dosenRepository.deleteDosenByDosenId(dosenId);
     }
 
