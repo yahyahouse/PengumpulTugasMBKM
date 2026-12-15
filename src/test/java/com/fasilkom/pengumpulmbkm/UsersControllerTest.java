@@ -135,4 +135,29 @@ class UsersControllerTest {
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
     }
+
+    @Test
+    void testUpdateUsersPassword_RetypeMismatch() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(usersService.findByUserId(anyString())).thenReturn(mockUser);
+
+        ResponseEntity<BaseResponse> response = usersController.updateUsersPassword(
+                "old-pass", "new-pass", "other-pass", auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(CommonConstant.PASSWORD_SAMA, response.getBody().getTransaction().getMessage());
+    }
+
+    @Test
+    void testUpdateUsersProfile_WrongPassword() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(usersService.findByUserId(anyString())).thenReturn(mockUser);
+        when(passwordEncoder.matches("wrong", "encoded-password")).thenReturn(false);
+
+        ResponseEntity<BaseResponse> response = usersController.updateUsersProfile(
+                "0812", "Nama", "191063117000", "wrong", auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(CommonConstant.SALAH_PASSWORD, response.getBody().getTransaction().getMessage());
+    }
 }

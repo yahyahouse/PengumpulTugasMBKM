@@ -251,4 +251,20 @@ class TugasAkhirControllerTest {
         List<?> data = (List<?>) response.getBody().getData();
         assertEquals(1, data.size());
     }
+
+    @Test
+    void testUpdateTugasAkhir_NoFiles_KeepsExistingContent() {
+        byte[] existing = "old".getBytes();
+        mockTa.setSertifikat(existing);
+        when(tugasAkhirService.findByTugasAkhirId(anyInt())).thenReturn(mockTa);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(
+                1, 1, null, null, null, null, auth);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertEquals(existing, mockTa.getSertifikat());
+        verify(tugasAkhirService).saveTugasAkhir(mockTa);
+    }
 }

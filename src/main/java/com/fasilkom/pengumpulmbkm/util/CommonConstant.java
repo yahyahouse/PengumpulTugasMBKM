@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm.util;
 
+import lombok.experimental.UtilityClass;
+
+@UtilityClass
 public class CommonConstant {
 
     public static final String PASSWORD_TERGANTI = "Password successfully changed!";
