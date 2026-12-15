@@ -13,6 +13,8 @@ public class TugasAkhirResponse {
     private Integer tugasAkhirId;
     private String userId;
     private String dosenId;
+    private String namaMahasiswa;
+    private String namaDosen;
     private Integer programId;
     private byte[] sertifikat;
     private byte[] lembarPengesahan;
@@ -27,6 +29,8 @@ public class TugasAkhirResponse {
         this.tugasAkhirId = tugasAkhir.getTugasAkhirId();
         this.userId = tugasAkhir.getUserId().getUserId();
         this.dosenId = tugasAkhir.getDosenId().getDosenId();
+        this.namaMahasiswa = DisplayNames.of(tugasAkhir.getUserId());
+        this.namaDosen = DisplayNames.of(tugasAkhir.getDosenId());
         this.programId = tugasAkhir.getProgramId().getProgramId();
         this.sertifikat = tugasAkhir.getSertifikat();
         this.lembarPengesahan = tugasAkhir.getLembarPengesahan();
