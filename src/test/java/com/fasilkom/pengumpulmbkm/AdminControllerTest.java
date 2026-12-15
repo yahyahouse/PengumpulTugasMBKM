@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm;
 
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.never;
 import com.fasilkom.pengumpulmbkm.controller.AdminController;
 import com.fasilkom.pengumpulmbkm.model.response.*;
 import com.fasilkom.pengumpulmbkm.model.roles.Program;
@@ -310,4 +313,36 @@ class AdminControllerTest {
         assertEquals(expectedResponse, actualEntity.getBody().getData());
     }
 
+    @Test
+    void testDeleteDosen_HasLaporanOnly() {
+        String dosenId = "1";
+        when(dosenService.existsDosenByDosenId(dosenId)).thenReturn(true);
+        when(tugasAkhirService.getTugasAkhirByDosenId(dosenId)).thenReturn(Collections.emptyList());
+        when(laporanService.findLaporanByDosenId(dosenId)).thenReturn(Collections.singletonList(new Laporan()));
+
+        ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verify(dosenService, never()).deletDosenByDosenId(dosenId);
+    }
+
+    @Test
+    void testGetDetailTugasAkhirById_NotFound() {
+        when(tugasAkhirService.findByTugasAkhirId(99)).thenReturn(null);
+
+        ResponseEntity<BaseResponse> response = adminController.getDetailTugasAkhirById(99);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals(CommonConstant.NOT_FOUND, response.getBody().getTransaction().getMessage());
+    }
+
+    @Test
+    void testGetDetailLaporanById_NotFound() {
+        when(laporanService.findByLaporanId(99)).thenReturn(null);
+
+        ResponseEntity<BaseResponse> response = adminController.getDetailLaporanById(99);
+
+        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
+        assertEquals(CommonConstant.NOT_FOUND, response.getBody().getTransaction().getMessage());
+    }
 }

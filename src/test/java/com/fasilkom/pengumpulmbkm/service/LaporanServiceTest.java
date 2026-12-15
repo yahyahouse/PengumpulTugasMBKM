@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.Mockito.never;
 import com.fasilkom.pengumpulmbkm.model.roles.Program;
 import com.fasilkom.pengumpulmbkm.model.tugas.Laporan;
 import com.fasilkom.pengumpulmbkm.model.users.Dosen;
@@ -155,5 +157,28 @@ class LaporanServiceTest {
 
         assertThrows(AccessDeniedException.class, () -> 
             laporanService.updateLaporanBusinessLogic(1, "Content", 1, anotherUser));
+    }
+
+    @Test
+    void testUpdateLaporanBusinessLogic_ProgramNotFound() {
+        when(laporanRepository.findByLaporanId(1)).thenReturn(mockLaporan);
+        when(programService.findByProgramid(1)).thenReturn(null);
+
+        assertThrows(IllegalArgumentException.class, () ->
+            laporanService.updateLaporanBusinessLogic(1, "Content", 1, mockUser));
+        verify(laporanRepository, never()).save(any());
+    }
+
+    @Test
+    void testUpdateLaporanBusinessLogic_NullProgramId_KeepsProgram() {
+        Program other = new Program();
+        other.setProgramId(2);
+        when(laporanRepository.findByLaporanId(1)).thenReturn(mockLaporan);
+        when(programService.findByProgramid(null)).thenReturn(other);
+        when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
+
+        Laporan result = laporanService.updateLaporanBusinessLogic(1, "Content", null, mockUser);
+
+        assertSame(mockProgram, result.getProgramId());
     }
 }

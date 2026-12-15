@@ -200,4 +200,38 @@ class AuthServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> authService.registerUser(request));
     }
+
+    @Test
+    void testRegisterUser_EmptyRole_DefaultRoleMissing() {
+        SignupRequest request = new SignupRequest();
+        request.setUsername("user");
+        request.setEmail("user@gmail.com");
+        request.setPassword("password");
+        request.setRole(Collections.emptySet());
+
+        when(usersRepository.existsByUsername("user")).thenReturn(false);
+        when(usersRepository.existsByEmail("user@gmail.com")).thenReturn(false);
+        when(roleRepository.findByName(ERole.MAHASISWA)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.registerUser(request));
+        assertEquals("Error: Role is not found", ex.getMessage());
+    }
+
+    @Test
+    void testRegisterUser_EmptyProdi_DefaultProdiMissing() {
+        SignupRequest request = new SignupRequest();
+        request.setUsername("user");
+        request.setEmail("user@gmail.com");
+        request.setPassword("password");
+        request.setRole(Collections.emptySet());
+        request.setProdi(Collections.emptySet());
+
+        when(usersRepository.existsByUsername("user")).thenReturn(false);
+        when(usersRepository.existsByEmail("user@gmail.com")).thenReturn(false);
+        when(roleRepository.findByName(ERole.MAHASISWA)).thenReturn(Optional.of(mockRole));
+        when(prodiRepository.findByName(EProdi.TI)).thenReturn(Optional.empty());
+
+        RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.registerUser(request));
+        assertEquals("Error: Program Studi is not found", ex.getMessage());
+    }
 }
