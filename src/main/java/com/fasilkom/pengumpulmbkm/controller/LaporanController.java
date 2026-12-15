@@ -120,6 +120,8 @@ public class LaporanController {
             return ResponseUtil.error(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (AccessDeniedException e) {
             return ResponseUtil.error(HttpStatus.FORBIDDEN, e.getMessage());
+        } catch (IllegalStateException e) {
+            return ResponseUtil.error(HttpStatus.CONFLICT, e.getMessage());
         } catch (Exception e) {
             structuredLogger.newLog()
                     .withLogLevel(LogLevel.ERROR)

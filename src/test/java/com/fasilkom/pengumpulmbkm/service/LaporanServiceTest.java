@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
+import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.Mockito.never;
 import com.fasilkom.pengumpulmbkm.model.roles.Program;
@@ -180,5 +182,34 @@ class LaporanServiceTest {
         Laporan result = laporanService.updateLaporanBusinessLogic(1, "Content", null, mockUser);
 
         assertSame(mockProgram, result.getProgramId());
+    }
+
+    @Test
+    void testUpdateLaporanBusinessLogic_RejectedReport_returnsToPending() {
+        mockLaporan.setVerifikasi(false);
+        mockLaporan.setCatatan("perbaiki bab 2");
+        when(laporanRepository.findByLaporanId(1)).thenReturn(mockLaporan);
+        when(programService.findByProgramid(1)).thenReturn(mockProgram);
+        when(laporanRepository.save(any(Laporan.class))).thenReturn(mockLaporan);
+
+        Laporan result = laporanService.updateLaporanBusinessLogic(1, "Revisi", 1, mockUser);
+
+        assertNull(result.getVerifikasi());
+        assertEquals("Revisi", result.getLaporan());
+        assertEquals("perbaiki bab 2", result.getCatatan());
+    }
+
+    @Test
+    void testUpdateLaporanBusinessLogic_ApprovedReport_isLocked() {
+        mockLaporan.setVerifikasi(true);
+        when(laporanRepository.findByLaporanId(1)).thenReturn(mockLaporan);
+        when(programService.findByProgramid(1)).thenReturn(mockProgram);
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class, () ->
+            laporanService.updateLaporanBusinessLogic(1, "Content", 1, mockUser));
+
+        assertEquals(CommonConstant.SUDAH_DITERIMA, ex.getMessage());
+        assertEquals(true, mockLaporan.getVerifikasi());
+        verify(laporanRepository, never()).save(any());
     }
 }

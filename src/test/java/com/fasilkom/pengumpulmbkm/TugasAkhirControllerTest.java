@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import static org.junit.jupiter.api.Assertions.assertNull;
 import com.fasilkom.pengumpulmbkm.controller.TugasAkhirController;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.roles.Program;
@@ -266,5 +267,35 @@ class TugasAkhirControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertEquals(existing, mockTa.getSertifikat());
         verify(tugasAkhirService).saveTugasAkhir(mockTa);
+    }
+
+    @Test
+    void testUpdateTugasAkhir_Rejected_returnsToPending() {
+        mockTa.setVerifikasi(false);
+        when(tugasAkhirService.findByTugasAkhirId(anyInt())).thenReturn(mockTa);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(
+                1, 1, new MockMultipartFile("nilai", "n.pdf", "application/pdf", "x".getBytes()), null, null, null, auth);
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNull(mockTa.getVerifikasi());
+    }
+
+    @Test
+    void testUpdateTugasAkhir_Approved_isLocked() {
+        mockTa.setVerifikasi(true);
+        when(tugasAkhirService.findByTugasAkhirId(anyInt())).thenReturn(mockTa);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(
+                1, 1, null, null, null, null, auth);
+
+        assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
+        assertEquals(CommonConstant.SUDAH_DITERIMA, response.getBody().getTransaction().getMessage());
+        assertEquals(true, mockTa.getVerifikasi());
+        verify(tugasAkhirService, never()).saveTugasAkhir(any());
     }
 }
