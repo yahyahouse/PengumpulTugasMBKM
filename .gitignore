@@ -31,5 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
-\n# Environment variables\n.env
+# Environment variables (secrets)
+.env
 sonar.sh
