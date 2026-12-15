@@ -44,6 +44,7 @@ class DisplayNamesTest {
     @Test
     void submissionResponsesCarryBothNames() {
         Users student = user("u1", "budi", "Budi Santoso");
+        student.setNpm("1910631170146");
         Dosen lecturer = dosen(user("u2", "sari", "Dr. Sari"));
         Program program = new Program();
         program.setProgramId(1);
@@ -68,5 +69,9 @@ class DisplayNamesTest {
         assertEquals("Dr. Sari", taResponse.getNamaDosen());
         assertEquals("Budi Santoso", detailResponse.getNamaMahasiswa());
         assertEquals("Dr. Sari", detailResponse.getNamaDosen());
+        assertEquals("1910631170146", laporanResponse.getNpmMahasiswa());
+        assertEquals("1910631170146", taResponse.getNpmMahasiswa());
+        assertEquals("1910631170146", detailResponse.getNpmMahasiswa());
+        assertNull(DisplayNames.npmOf(null));
     }
 }

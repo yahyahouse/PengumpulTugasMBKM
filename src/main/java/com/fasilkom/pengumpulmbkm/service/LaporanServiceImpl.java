@@ -59,6 +59,9 @@ public class LaporanServiceImpl implements LaporanService {
         if (dosen == null) {
             throw new IllegalArgumentException(DOSEN_NOT_FOUND);
         }
+        if (dosen.getUserId() != null && dosen.getUserId().getUserId().equals(user.getUserId())) {
+            throw new IllegalStateException(PEMBIMBING_DIRI_SENDIRI);
+        }
         Program program = programService.findByProgramid(programId);
         if (program == null) {
             throw new IllegalArgumentException(PROGRAM_MBKM_NOT_FOUND);

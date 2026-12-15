@@ -12,6 +12,7 @@ public class LaporanResponse {
     private String userId;
     private String dosenId;
     private String namaMahasiswa;
+    private String npmMahasiswa;
     private String namaDosen;
     private Integer programId;
     private String laporan;
@@ -25,6 +26,7 @@ public class LaporanResponse {
         this.userId = laporan.getUserId().getUserId();
         this.dosenId = laporan.getDosenId().getDosenId();
         this.namaMahasiswa = DisplayNames.of(laporan.getUserId());
+        this.npmMahasiswa = DisplayNames.npmOf(laporan.getUserId());
         this.namaDosen = DisplayNames.of(laporan.getDosenId());
         this.programId = laporan.getProgramId().getProgramId();
         this.laporan = laporan.getLaporan();

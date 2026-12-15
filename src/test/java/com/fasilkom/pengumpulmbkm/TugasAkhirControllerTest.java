@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import com.fasilkom.pengumpulmbkm.util.UploadedFiles;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import com.fasilkom.pengumpulmbkm.controller.TugasAkhirController;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
@@ -56,6 +57,8 @@ class TugasAkhirControllerTest {
     private TugasAkhir mockTa;
     private Authentication auth;
 
+    private static final byte[] PDF = "%PDF-1.4 test".getBytes();
+
     @BeforeEach
     void setUp() {
         mockUser = new Users();
@@ -79,12 +82,15 @@ class TugasAkhirControllerTest {
 
     @Test
     void testUploadTugasAkhir_Success() {
+        Users lecturerAccount = new Users();
+        lecturerAccount.setUserId("lecturer-user");
+        mockDosen.setUserId(lecturerAccount);
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
         when(usersService.findByUserId(anyString())).thenReturn(mockUser);
         when(dosenService.getDosenByDosenId(anyString())).thenReturn(mockDosen);
         when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
 
-        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", "test data".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", PDF);
 
         ResponseEntity<BaseResponse> response = tugasAkhirController.uploadTugasAkhir(
                 "dosen-123", 1, file, file, file, file, auth);
@@ -97,7 +103,7 @@ class TugasAkhirControllerTest {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
         when(dosenService.getDosenByDosenId(anyString())).thenReturn(null);
 
-        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", "test data".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", PDF);
 
         ResponseEntity<BaseResponse> response = tugasAkhirController.uploadTugasAkhir(
                 "dosen-123", 1, file, file, file, file, auth);
@@ -112,7 +118,7 @@ class TugasAkhirControllerTest {
         when(dosenService.getDosenByDosenId(anyString())).thenReturn(mockDosen);
         when(programService.findByProgramid(anyInt())).thenReturn(null);
 
-        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", "test data".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", PDF);
 
         ResponseEntity<BaseResponse> response = tugasAkhirController.uploadTugasAkhir(
                 "dosen-123", 1, file, file, file, file, auth);
@@ -142,7 +148,7 @@ class TugasAkhirControllerTest {
         when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
 
-        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", "test data".getBytes());
+        MockMultipartFile file = new MockMultipartFile("file", "test.pdf", "text/plain", PDF);
 
         ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(
                 1, 1, file, file, file, file, auth);
@@ -277,7 +283,7 @@ class TugasAkhirControllerTest {
         when(usersService.findByUsername(anyString())).thenReturn(mockUser);
 
         ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(
-                1, 1, new MockMultipartFile("nilai", "n.pdf", "application/pdf", "x".getBytes()), null, null, null, auth);
+                1, 1, new MockMultipartFile("nilai", "n.pdf", "application/pdf", PDF), null, null, null, auth);
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNull(mockTa.getVerifikasi());
@@ -296,6 +302,53 @@ class TugasAkhirControllerTest {
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertEquals(CommonConstant.SUDAH_DITERIMA, response.getBody().getTransaction().getMessage());
         assertEquals(true, mockTa.getVerifikasi());
+        verify(tugasAkhirService, never()).saveTugasAkhir(any());
+    }
+
+    @Test
+    void testUploadTugasAkhir_SelfSupervision_returnsBadRequest() {
+        mockDosen.setUserId(mockUser);
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(usersService.findByUserId(anyString())).thenReturn(mockUser);
+        when(dosenService.getDosenByDosenId(anyString())).thenReturn(mockDosen);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        MockMultipartFile file = new MockMultipartFile("file", "a.pdf", "application/pdf", PDF);
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.uploadTugasAkhir(
+                "dosen-123", 1, file, file, file, file, auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(CommonConstant.PEMBIMBING_DIRI_SENDIRI, response.getBody().getTransaction().getMessage());
+        verify(tugasAkhirService, never()).saveTugasAkhir(any());
+    }
+
+    @Test
+    void testUploadTugasAkhir_NonPdfFile_returnsBadRequest() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(usersService.findByUserId(anyString())).thenReturn(mockUser);
+        when(dosenService.getDosenByDosenId(anyString())).thenReturn(mockDosen);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        MockMultipartFile pdf = new MockMultipartFile("file", "a.pdf", "application/pdf", PDF);
+        MockMultipartFile exe = new MockMultipartFile("file", "a.pdf", "application/pdf", "MZ\u0090\u0000".getBytes());
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.uploadTugasAkhir(
+                "dosen-123", 1, pdf, pdf, exe, pdf, auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(UploadedFiles.ALLOWED_TYPES_MESSAGE, response.getBody().getTransaction().getMessage());
+        verify(tugasAkhirService, never()).saveTugasAkhir(any());
+    }
+
+    @Test
+    void testUpdateTugasAkhir_NonPdfFile_returnsBadRequest() {
+        when(tugasAkhirService.findByTugasAkhirId(anyInt())).thenReturn(mockTa);
+        when(programService.findByProgramid(anyInt())).thenReturn(mockProgram);
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        MockMultipartFile text = new MockMultipartFile("nilai", "n.txt", "text/plain", "hello".getBytes());
+
+        ResponseEntity<BaseResponse> response = tugasAkhirController.updateTugasAkhir(1, 1, null, null, text, null, auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
         verify(tugasAkhirService, never()).saveTugasAkhir(any());
     }
 }

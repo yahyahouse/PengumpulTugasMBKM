@@ -204,4 +204,16 @@ class LaporanControllerTest {
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
         assertEquals(CommonConstant.SUDAH_DITERIMA, response.getBody().getTransaction().getMessage());
     }
+
+    @Test
+    void testUploadLaporan_SelfSupervision_returnsBadRequest() {
+        when(usersService.findByUsername(anyString())).thenReturn(mockUser);
+        when(laporanService.uploadLaporan(anyString(), anyString(), anyInt(), any()))
+                .thenThrow(new IllegalStateException(CommonConstant.PEMBIMBING_DIRI_SENDIRI));
+
+        ResponseEntity<BaseResponse> response = laporanController.uploadLaporan("dosen-123", "Content", 1, auth);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        assertEquals(CommonConstant.PEMBIMBING_DIRI_SENDIRI, response.getBody().getTransaction().getMessage());
+    }
 }

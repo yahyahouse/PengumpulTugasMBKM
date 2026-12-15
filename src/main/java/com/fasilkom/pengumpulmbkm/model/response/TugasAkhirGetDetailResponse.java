@@ -12,6 +12,7 @@ public class TugasAkhirGetDetailResponse {
     private String userId;
     private String dosenId;
     private String namaMahasiswa;
+    private String npmMahasiswa;
     private String namaDosen;
     private Integer programId;
     private byte[] sertifikat;
@@ -28,6 +29,7 @@ public class TugasAkhirGetDetailResponse {
         this.userId = tugasAkhir.getUserId().getUserId();
         this.dosenId = tugasAkhir.getDosenId().getDosenId();
         this.namaMahasiswa = DisplayNames.of(tugasAkhir.getUserId());
+        this.npmMahasiswa = DisplayNames.npmOf(tugasAkhir.getUserId());
         this.namaDosen = DisplayNames.of(tugasAkhir.getDosenId());
         this.programId = tugasAkhir.getProgramId().getProgramId();
         this.sertifikat = tugasAkhir.getSertifikat();

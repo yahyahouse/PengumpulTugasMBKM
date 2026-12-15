@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
+import com.fasilkom.pengumpulmbkm.util.ValidationRules;
+import jakarta.validation.constraints.Pattern;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.response.DosenResponse;
@@ -24,7 +26,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
-import jakarta.validation.constraints.Size;
 import java.util.List;
 
 import static com.fasilkom.pengumpulmbkm.util.CommonConstant.*;
@@ -98,11 +99,12 @@ public class UsersController {
     @PutMapping("/users/me")
     public ResponseEntity<BaseResponse> updateUsersProfile(
             @Parameter(description = "masukan nomor handphone", example = "082009296186")
+            @Pattern(regexp = ValidationRules.PHONE_PATTERN, message = ValidationRules.PHONE_MESSAGE)
             @RequestParam("noHp") String noHp,
             @Parameter(description = "masukan nama lengkap", example = "Lena VonRueden")
             @RequestParam("namaLengkap") String namalengkap,
             @Parameter(description = "masukan nomor pokok mahasiswa (NPM)", example = "1910631170000")
-            @Size(min = 12)
+            @Pattern(regexp = ValidationRules.NPM_PATTERN, message = ValidationRules.NPM_MESSAGE)
             @RequestParam("npm") String npm,
             @Parameter(description = "masukan password")
             @RequestParam("password") String password,
