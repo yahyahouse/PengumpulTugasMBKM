@@ -26,4 +26,7 @@ public interface DosenService {
     boolean existsDosenByDosenId(String dosenId);
 
     boolean existsDosenByUserId(String userId);
+
+    /** Reports plus final projects this lecturer supervises. */
+    long countBimbingan(String dosenId);
 }

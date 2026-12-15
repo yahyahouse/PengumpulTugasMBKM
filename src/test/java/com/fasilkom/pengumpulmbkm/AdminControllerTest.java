@@ -1,5 +1,11 @@
 package com.fasilkom.pengumpulmbkm;
 
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
+import com.fasilkom.pengumpulmbkm.model.response.PageResponse;
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
@@ -105,8 +111,7 @@ class AdminControllerTest {
         // Set up the test scenario
         String dosenId = "1";
         when(dosenService.existsDosenByDosenId(dosenId)).thenReturn(true);
-        when(tugasAkhirService.getTugasAkhirByDosenId(dosenId)).thenReturn(Collections.emptyList());
-        when(laporanService.findLaporanByDosenId(dosenId)).thenReturn(Collections.emptyList());
+        when(dosenService.countBimbingan(dosenId)).thenReturn(0L);
         // Call the method under test
         ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
 
@@ -120,7 +125,7 @@ class AdminControllerTest {
     void testDeleteDosen_NotEmptyTasks() {
         String dosenId = "1";
         when(dosenService.existsDosenByDosenId(dosenId)).thenReturn(true);
-        when(tugasAkhirService.getTugasAkhirByDosenId(dosenId)).thenReturn(Collections.singletonList(new TugasAkhir()));
+        when(dosenService.countBimbingan(dosenId)).thenReturn(1L);
 
         ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
 
@@ -181,74 +186,72 @@ class AdminControllerTest {
     }
 
     @Test
-    void testGetAllLaporan() {
-        // Set up the test scenario
+    void testGetAllLaporan_returnsRequestedPageWithFilters() {
         Users users = new Users();
         users.setUserId("1");
         Dosen dosen = new Dosen();
-        dosen.setDosenId("1");
-        Laporan laporan1 = new Laporan();
+        dosen.setDosenId("d1");
         Program program = new Program();
-        program.setProgramId(1);
-        laporan1.setDosenId(dosen);
-        laporan1.setUserId(users);
-        laporan1.setLaporanId(1);
-        laporan1.setProgramId(program);
-        Laporan laporan2 = new Laporan();
-        laporan2.setDosenId(dosen);
-        laporan2.setUserId(users);
-        laporan2.setLaporanId(2);
-        laporan2.setProgramId(program);
-        List<Laporan> laporanList = Arrays.asList(laporan1, laporan2);
+        program.setProgramId(2);
+        Laporan laporan = new Laporan();
+        laporan.setLaporanId(7);
+        laporan.setUserId(users);
+        laporan.setDosenId(dosen);
+        laporan.setProgramId(program);
+        ArgumentCaptor<SubmissionFilter> filter = ArgumentCaptor.forClass(SubmissionFilter.class);
+        ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
+        when(laporanService.search(filter.capture(), pageable.capture()))
+                .thenAnswer(inv -> new PageImpl<>(List.of(laporan), inv.getArgument(1), 41));
 
-        when(laporanService.getAllLaporan()).thenReturn(laporanList);
+        ResponseEntity<BaseResponse> response = adminController.getAllLaporan(2, 20, "rejected", 2, "d1", "Budi");
 
-        // Call the method under test
-        ResponseEntity<BaseResponse> response = adminController.getAllLaporan();
-
-        // Verify the response
         assertEquals(HttpStatus.OK, response.getStatusCode());
-        List<LaporanResponse> responseBody = (List<LaporanResponse>) response.getBody().getData();
-        assertEquals(laporanList.size(), responseBody.size());
-        assertEquals(laporan1.getLaporanId(), responseBody.get(0).getLaporanId());
-        assertEquals(laporan2.getLaporanId(), responseBody.get(1).getLaporanId());
+        PageResponse<LaporanResponse> body = (PageResponse<LaporanResponse>) response.getBody().getData();
+        assertEquals(7, body.items().get(0).getLaporanId());
+        assertEquals(2, body.page());
+        assertEquals(41, body.totalItems());
+        assertEquals(3, body.totalPages());
+        assertEquals(new SubmissionFilter("rejected", 2, "d1", "Budi"), filter.getValue());
+        assertEquals(Sort.Direction.DESC, pageable.getValue().getSort().getOrderFor("waktuPengumpulan").getDirection());
     }
 
     @Test
-    void testGetAllTugasAkhir() {
-        // Mock data
-        Dosen dosen = new Dosen();
-        dosen.setDosenId("1");
+    void testGetAllLaporan_unknownStatus_isBadRequest() {
+        ResponseEntity<BaseResponse> response = adminController.getAllLaporan(0, 20, "lost", null, null, null);
+
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        verifyNoInteractions(laporanService);
+    }
+
+    @Test
+    void testGetAllTugasAkhir_returnsPage() {
         Users users = new Users();
         users.setUserId("1");
-        TugasAkhir tugasAkhir1 = new TugasAkhir();
+        Dosen dosen = new Dosen();
+        dosen.setDosenId("d1");
         Program program = new Program();
         program.setProgramId(1);
-        tugasAkhir1.setUserId(users);
-        tugasAkhir1.setTugasAkhirId(1);
-        tugasAkhir1.setDosenId(dosen);
-        tugasAkhir1.setProgramId(program);
+        TugasAkhir ta = new TugasAkhir();
+        ta.setTugasAkhirId(3);
+        ta.setUserId(users);
+        ta.setDosenId(dosen);
+        ta.setProgramId(program);
+        when(tugasAkhirService.search(any(SubmissionFilter.class), any(Pageable.class)))
+                .thenAnswer(inv -> new PageImpl<>(List.of(ta), inv.getArgument(1), 1));
 
-        TugasAkhir tugasAkhir2 = new TugasAkhir();
-        tugasAkhir2.setUserId(users);
-        tugasAkhir2.setTugasAkhirId(2);
-        tugasAkhir2.setDosenId(dosen);
-        tugasAkhir2.setProgramId(program);
+        ResponseEntity<BaseResponse> response = adminController.getAllTugasAkhir(0, 20, null, null, null, null);
 
-        List<TugasAkhir> tugasAkhirList = Arrays.asList(tugasAkhir1, tugasAkhir2);
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        PageResponse<TugasAkhirResponse> body = (PageResponse<TugasAkhirResponse>) response.getBody().getData();
+        assertEquals(3, body.items().get(0).getTugasAkhirId());
+        assertEquals(1, body.totalPages());
+    }
 
-        // Mock service
-        Mockito.when(tugasAkhirService.getAllTugasAkhir()).thenReturn(tugasAkhirList);
+    @Test
+    void testGetAllTugasAkhir_unknownStatus_isBadRequest() {
+        ResponseEntity<BaseResponse> response = adminController.getAllTugasAkhir(0, 20, "lost", null, null, null);
 
-        // Invoke controller method
-        ResponseEntity<BaseResponse> responseEntity = adminController.getAllTugasAkhir();
-
-        // Verify response
-        Assertions.assertEquals(HttpStatus.OK, responseEntity.getStatusCode());
-
-        List<TugasAkhirResponse> tugasAkhirResponseList = (List<TugasAkhirResponse>) responseEntity.getBody().getData();
-        Assertions.assertNotNull(tugasAkhirResponseList);
-        Assertions.assertEquals(2, tugasAkhirResponseList.size());
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
 
     @Test
@@ -319,8 +322,7 @@ class AdminControllerTest {
     void testDeleteDosen_HasLaporanOnly() {
         String dosenId = "1";
         when(dosenService.existsDosenByDosenId(dosenId)).thenReturn(true);
-        when(tugasAkhirService.getTugasAkhirByDosenId(dosenId)).thenReturn(Collections.emptyList());
-        when(laporanService.findLaporanByDosenId(dosenId)).thenReturn(Collections.singletonList(new Laporan()));
+        when(dosenService.countBimbingan(dosenId)).thenReturn(1L);
 
         ResponseEntity<BaseResponse> response = adminController.deleteDosen(dosenId);
 

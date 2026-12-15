@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
+import com.fasilkom.pengumpulmbkm.config.AuthCookies;
+import org.springframework.http.HttpHeaders;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.model.JwtResponse;
 import com.fasilkom.pengumpulmbkm.model.SignupRequest;
@@ -37,6 +39,8 @@ public class AuthController {
 
     private final AuthService authService;
 
+    private final AuthCookies authCookies;
+
     @Operation(summary = "Login untuk dapat mengakses sisetem")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Login successful",
@@ -62,7 +66,10 @@ public class AuthController {
                     .withLogLevel(LogLevel.INFO)
                     .onSuccess(jwtResponse, 0);
 
-            return ResponseUtil.ok(jwtResponse);
+            // Browsers use the HttpOnly cookie; the token stays in the body for API clients such as Swagger.
+            return ResponseEntity.ok()
+                    .header(HttpHeaders.SET_COOKIE, authCookies.session(jwtResponse.getToken()).toString())
+                    .body(ResponseUtil.ok(jwtResponse).getBody());
         } catch (IllegalArgumentException e) {
             return ResponseUtil.error(HttpStatus.NOT_FOUND, e.getMessage());
         } catch (BadCredentialsException e) {
@@ -115,5 +122,13 @@ public class AuthController {
                     .onFailure(e, 0);
             return ResponseUtil.error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error: " + e.getMessage());
         }
+    }
+
+    @Operation(summary = "Logout: menghapus cookie sesi di browser")
+    @PostMapping("/logout")
+    public ResponseEntity<BaseResponse> logout() {
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, authCookies.cleared().toString())
+                .body(ResponseUtil.ok("Logged out", null).getBody());
     }
 }

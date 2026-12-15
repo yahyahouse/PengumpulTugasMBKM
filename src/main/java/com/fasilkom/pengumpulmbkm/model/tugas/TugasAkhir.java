@@ -47,7 +47,7 @@ public class TugasAkhir implements Serializable {
     @Column(name = "verifikasi")
     private Boolean verifikasi;
 
-    @Column(name = "catatan")
+    @Column(name = "catatan", columnDefinition = "TEXT")
     private String catatan;
 
     @Column(name = "waktu_pengumpulan")

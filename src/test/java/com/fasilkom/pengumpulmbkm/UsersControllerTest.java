@@ -1,5 +1,6 @@
 package com.fasilkom.pengumpulmbkm;
 
+import com.fasilkom.pengumpulmbkm.model.response.DosenResponse;
 import com.fasilkom.pengumpulmbkm.controller.UsersController;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.users.Dosen;
@@ -116,6 +117,17 @@ class UsersControllerTest {
         assertEquals(HttpStatus.OK, response.getStatusCode());
         List<?> data = (List<?>) response.getBody().getData();
         assertEquals(1, data.size());
+    }
+
+    @Test
+    void testGetAllDosen_includesSupervisionCount() {
+        when(dosenService.getAllDosen()).thenReturn(Collections.singletonList(mockDosen));
+        when(dosenService.countBimbingan("dosen-123")).thenReturn(4L);
+
+        ResponseEntity<BaseResponse> response = usersController.getAllDosen();
+
+        DosenResponse dosen = (DosenResponse) ((List<?>) response.getBody().getData()).get(0);
+        assertEquals(4L, dosen.getJumlahBimbingan());
     }
 
     @Test

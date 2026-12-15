@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.springframework.http.HttpHeaders;
 import com.fasilkom.pengumpulmbkm.controller.AuthController;
 import com.fasilkom.pengumpulmbkm.model.JwtResponse;
 import com.fasilkom.pengumpulmbkm.model.SignupRequest;
@@ -133,6 +135,20 @@ class AuthControllerTest {
 
         assertEquals(HttpStatus.OK, actualEntity.getStatusCode());
         assertEquals(expectedResponse, actualEntity.getBody().getData());
+        String cookie = actualEntity.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+        assertTrue(cookie.startsWith("MBKM_SESSION=jwtToken"), cookie);
+        assertTrue(cookie.contains("HttpOnly"), cookie);
+        assertTrue(cookie.contains("SameSite=Lax"), cookie);
+    }
+
+    @Test
+    void testLogout_clearsSessionCookie() {
+        ResponseEntity<BaseResponse> response = authController.logout();
+
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        String cookie = response.getHeaders().getFirst(HttpHeaders.SET_COOKIE);
+        assertTrue(cookie.startsWith("MBKM_SESSION=;"), cookie);
+        assertTrue(cookie.contains("Max-Age=0"), cookie);
     }
 
     @Test

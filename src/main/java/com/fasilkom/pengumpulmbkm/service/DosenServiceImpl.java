@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.repository.TugasAkhirRepository;
+import com.fasilkom.pengumpulmbkm.repository.LaporanRepository;
 import com.fasilkom.pengumpulmbkm.model.enumeration.ERole;
 import com.fasilkom.pengumpulmbkm.model.roles.Roles;
 import com.fasilkom.pengumpulmbkm.model.users.Users;
@@ -22,6 +24,10 @@ public class DosenServiceImpl implements DosenService {
     private final UsersRepository usersRepository;
 
     private final RoleRepository roleRepository;
+
+    private final LaporanRepository laporanRepository;
+
+    private final TugasAkhirRepository tugasAkhirRepository;
 
     @Override
     @Transactional
@@ -74,5 +80,10 @@ public class DosenServiceImpl implements DosenService {
     @Override
     public boolean existsDosenByUserId(String userId) {
         return dosenRepository.existsDosenByUserId(userId);
+    }
+
+    @Override
+    public long countBimbingan(String dosenId) {
+        return laporanRepository.countByDosenId_DosenId(dosenId) + tugasAkhirRepository.countByDosenId_DosenId(dosenId);
     }
 }

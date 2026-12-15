@@ -131,8 +131,11 @@ public class UsersController {
     @GetMapping(value = "/lecturers")
     public ResponseEntity<BaseResponse> getAllDosen() {
         List<Dosen> dosen = dosenService.getAllDosen();
-        List<DosenResponse> allDosen =
-                dosen.stream().map(DosenResponse::new).toList();
+        List<DosenResponse> allDosen = dosen.stream().map(d -> {
+            DosenResponse response = new DosenResponse(d);
+            response.setJumlahBimbingan(dosenService.countBimbingan(d.getDosenId()));
+            return response;
+        }).toList();
         return ResponseUtil.ok(allDosen);
     }
 

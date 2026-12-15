@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm.service;
 
+import com.fasilkom.pengumpulmbkm.model.SubmissionFilter;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Page;
 import com.fasilkom.pengumpulmbkm.model.tugas.TugasAkhir;
 import com.fasilkom.pengumpulmbkm.repository.TugasAkhirRepository;
 import lombok.RequiredArgsConstructor;
@@ -49,8 +52,9 @@ public class TugasAkhirServiceImpl implements TugasAkhirService {
         return tugasAkhirRepository.getTugasAkhirByDosenId(dosenId);
     }
 
+
     @Override
-    public List<TugasAkhir> getAllTugasAkhir() {
-        return tugasAkhirRepository.getAllTugasAkhir();
+    public Page<TugasAkhir> search(SubmissionFilter filter, Pageable pageable) {
+        return tugasAkhirRepository.search(filter.status(), filter.programId(), filter.dosenId(), filter.searchPattern(), pageable);
     }
 }

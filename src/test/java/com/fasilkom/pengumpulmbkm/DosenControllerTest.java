@@ -1,5 +1,9 @@
 package com.fasilkom.pengumpulmbkm;
 
+import static org.mockito.Mockito.verifyNoInteractions;
+import com.fasilkom.pengumpulmbkm.model.riwayat.JenisKiriman;
+import com.fasilkom.pengumpulmbkm.model.riwayat.AksiRiwayat;
+import com.fasilkom.pengumpulmbkm.service.RiwayatService;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.never;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,6 +43,9 @@ class DosenControllerTest {
 
     @Autowired
     private DosenController dosenController;
+
+    @MockitoBean
+    private RiwayatService riwayatService;
 
     @MockitoBean
     private LaporanService laporanService;
@@ -302,5 +309,31 @@ class DosenControllerTest {
         when(laporanService.findByLaporanId(1)).thenReturn(laporanOwnedBy(otherDosen()));
 
         assertEquals(HttpStatus.FORBIDDEN, dosenController.getDetailLaporanById(1, auth).getStatusCode());
+    }
+
+    @Test
+    void testDecisions_areRecordedInHistory() {
+        when(laporanService.findByLaporanId(1)).thenReturn(mockLaporan);
+        dosenController.verifikasiLaporanTrue(1, auth);
+        verify(riwayatService).catat(JenisKiriman.LAPORAN, 1, AksiRiwayat.DITERIMA, null, mockUser);
+
+        dosenController.verifikasiLaporanFalse(1, "lengkapi lampiran", auth);
+        verify(riwayatService).catat(JenisKiriman.LAPORAN, 1, AksiRiwayat.PERLU_REVISI, "lengkapi lampiran", mockUser);
+
+        when(tugasAkhirService.findByTugasAkhirId(1)).thenReturn(tugasAkhirOwnedBy(mockDosen));
+        dosenController.verifikasiTugasAkhirTrue(1, auth);
+        verify(riwayatService).catat(JenisKiriman.TUGAS_AKHIR, 1, AksiRiwayat.DITERIMA, null, mockUser);
+
+        dosenController.verifikasiTugasAkhirFalse(1, "nilai belum ada", auth);
+        verify(riwayatService).catat(JenisKiriman.TUGAS_AKHIR, 1, AksiRiwayat.PERLU_REVISI, "nilai belum ada", mockUser);
+    }
+
+    @Test
+    void testForbiddenDecision_isNotRecorded() {
+        when(laporanService.findByLaporanId(1)).thenReturn(laporanOwnedBy(otherDosen()));
+
+        dosenController.verifikasiLaporanFalse(1, "x", auth);
+
+        verifyNoInteractions(riwayatService);
     }
 }

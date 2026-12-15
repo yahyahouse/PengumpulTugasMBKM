@@ -1,6 +1,9 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
 
+import com.fasilkom.pengumpulmbkm.service.RiwayatService;
+import com.fasilkom.pengumpulmbkm.model.riwayat.JenisKiriman;
+import com.fasilkom.pengumpulmbkm.model.riwayat.AksiRiwayat;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
 import com.fasilkom.pengumpulmbkm.model.response.LaporanResponse;
 import com.fasilkom.pengumpulmbkm.model.response.MessageResponse;
@@ -48,6 +51,8 @@ public class DosenController {
 
     private final TugasAkhirService tugasAkhirService;
 
+    private final RiwayatService riwayatService;
+
 
     @Operation(summary = "Verifikasi Laporan MBKM menjadi diterima")
     @ApiResponses(value = {
@@ -76,6 +81,7 @@ public class DosenController {
             laporan.setVerifikasi(true);
             laporan.setWaktuUpdate(Timestamp.valueOf(currentTime));
             laporanService.saveLaporan(laporan);
+            riwayatService.catat(JenisKiriman.LAPORAN, laporanId, AksiRiwayat.DITERIMA, null, users);
             return ResponseUtil.ok(new LaporanResponse(laporan));
         } else
             return ResponseUtil.error(HttpStatus.FORBIDDEN, CommonConstant.AKSES_DITOLAK);
@@ -112,7 +118,7 @@ public class DosenController {
             laporan.setVerifikasi(false);
             laporan.setWaktuUpdate(Timestamp.valueOf(currentTime));
             laporanService.saveLaporan(laporan);
-
+            riwayatService.catat(JenisKiriman.LAPORAN, laporanId, AksiRiwayat.PERLU_REVISI, catatan, users);
             return ResponseUtil.ok(new LaporanResponse(laporan));
         } else
             return ResponseUtil.error(HttpStatus.FORBIDDEN, CommonConstant.AKSES_DITOLAK);
@@ -147,6 +153,7 @@ public class DosenController {
             ta.setVerifikasi(true);
             ta.setWaktuUpdate(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
+            riwayatService.catat(JenisKiriman.TUGAS_AKHIR, tugasAkhirId, AksiRiwayat.DITERIMA, null, users);
             return ResponseUtil.ok(new TugasAkhirResponse(ta));
         } else
             return ResponseUtil.error(HttpStatus.FORBIDDEN, CommonConstant.AKSES_DITOLAK);
@@ -184,7 +191,7 @@ public class DosenController {
             ta.setVerifikasi(false);
             ta.setWaktuUpdate(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
-
+            riwayatService.catat(JenisKiriman.TUGAS_AKHIR, tugasAkhirId, AksiRiwayat.PERLU_REVISI, catatan, users);
             return ResponseUtil.ok(new TugasAkhirResponse(ta));
         } else
             return ResponseUtil.error(HttpStatus.FORBIDDEN, CommonConstant.AKSES_DITOLAK);

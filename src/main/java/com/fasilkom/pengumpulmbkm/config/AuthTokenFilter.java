@@ -1,5 +1,7 @@
 package com.fasilkom.pengumpulmbkm.config;
 
+import org.springframework.web.util.WebUtils;
+import jakarta.servlet.http.Cookie;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.NonNull;
@@ -59,6 +61,8 @@ public class AuthTokenFilter extends OncePerRequestFilter {
         if (StringUtils.hasText(headerAuth) && headerAuth.startsWith("Bearer ")) {
             return headerAuth.substring(7);
         }
-        return null;
+        // Browsers authenticate with the HttpOnly session cookie set at login.
+        Cookie cookie = WebUtils.getCookie(request, AuthCookies.SESSION_COOKIE);
+        return cookie != null && StringUtils.hasText(cookie.getValue()) ? cookie.getValue() : null;
     }
 }

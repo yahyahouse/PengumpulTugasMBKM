@@ -1,5 +1,8 @@
 package com.fasilkom.pengumpulmbkm.controller;
 
+import com.fasilkom.pengumpulmbkm.service.RiwayatService;
+import com.fasilkom.pengumpulmbkm.model.riwayat.JenisKiriman;
+import com.fasilkom.pengumpulmbkm.model.riwayat.AksiRiwayat;
 import com.fasilkom.pengumpulmbkm.util.UploadedFiles;
 import com.fasilkom.pengumpulmbkm.util.CommonConstant;
 import com.fasilkom.pengumpulmbkm.model.response.BaseResponse;
@@ -52,6 +55,7 @@ public class TugasAkhirController {
     private final DosenService dosenService;
     private final ProgramService programService;
     private final TugasAkhirService tugasAkhirService;
+    private final RiwayatService riwayatService;
 
     @Operation(summary = "Melakukan Upload Tugas Akhir")
     @ApiResponses(value = {
@@ -118,6 +122,7 @@ public class TugasAkhirController {
             ta.setVerifikasi(null);
             ta.setWaktuPengumpulan(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
+            riwayatService.catat(JenisKiriman.TUGAS_AKHIR, ta.getTugasAkhirId(), AksiRiwayat.DIKIRIM, null, users);
             return ResponseUtil.ok(new TugasAkhirResponse(ta));
         } catch (IOException e) {
             return ResponseUtil.error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
@@ -195,6 +200,7 @@ public class TugasAkhirController {
             ta.setVerifikasi(null);
             ta.setWaktuUpdate(Timestamp.valueOf(currentTime));
             tugasAkhirService.saveTugasAkhir(ta);
+            riwayatService.catat(JenisKiriman.TUGAS_AKHIR, tugasAkhirId, AksiRiwayat.DIREVISI, null, users);
             return ResponseUtil.ok(new TugasAkhirResponse(ta));
         } catch (IOException e) {
             return ResponseUtil.error(HttpStatus.INTERNAL_SERVER_ERROR, "Internal Server Error");
